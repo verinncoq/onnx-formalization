@@ -124,7 +124,7 @@ Definition map_t {R T} (f : R -> T) (x : tensor R) : tensor T :=
   end.
 
 Definition relu_suggested (X: TensorProto) : error_option TensorProto :=
-  apply_op (fun _ xs => Success (map_t relu_valid (thead xs))) (cons_tuple X nil).
+  apply_op (fun _ xs => Success (map_t relu_valid (thead xs))) [tuple X].
 
 
 (** * Equivalence of [relu] and [relu_suggested]

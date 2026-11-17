@@ -211,13 +211,15 @@ Fixpoint mapM {A B} (f : A -> error_option B) (s : list A) : error_option (list 
   | x :: s' => y <- f x ;; ys <- mapM f s' ;; Success (y :: ys)
   end.
 
+Open Scope form_scope.
+
 Fixpoint mapM_tuple {A B} (f : A -> error_option B) {k} : k.-tuple A -> error_option (k.-tuple B) :=
   match k with
   | O => fun _ => Success (nil_tuple B)
   | S k' => fun t =>
               y  <- f (thead t) ;;
               ys <- mapM_tuple f (behead_tuple t) ;;
-              Success (cons_tuple y ys)
+              Success [tuple of y :: ys]
   end.
 
 Definition dims_of (X : TensorProto) : list int64 :=

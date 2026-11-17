@@ -553,18 +553,16 @@ Definition interp_gemm (x : Elem) (A B : M2 (denote x)) (C : option (M2 (denote 
 
 (** The value of a Relu node on the value of its input: relu on every entry
 of the tensor, read as its matrix of entries and cast back. Any rank. **)
-Definition interp_relu (A : {x : Elem & T (denote x)}) : {x : Elem & T (denote x)} :=
-  let x := projT1 A in
-  existT (fun x => T (denote x)) x
-    (existT (fun k => {us : {posnum nat} ^ k & 'nT[denote x]_(us)}) (projT1 (projT2 A))
-       (existT (fun us => 'nT[denote x]_(us)) (projT1 (projT2 (projT2 A)))
-          (Tensor (op_relu (tensor_val (projT2 (projT2 (projT2 A)))))))).
+Definition interp_relu {x : validOpType} (A : T x) : T x :=
+    (existT (fun k => {us : {posnum nat} ^ k & 'nT[x]_(us)}) (projT1 A)
+       (existT (fun us => 'nT[x]_(us)) (projT1 (projT2 A))
+          (Tensor (op_relu (tensor_val (projT2 (projT2 A))))))).
 
 (** gamma with v bound to every name in outs. **)
 Definition bind_outputs (gamma : {fmap string -> {x : Elem & T (denote x)}})
-  (outs : seq string) (v : {x : Elem & T (denote x)}) :
+  (outs : seq string) {x : Elem} (v : T (denote x)) :
   {fmap string -> {x : Elem & T (denote x)}} :=
-  foldr (fun o gamma => gamma.[o <- v]) gamma outs.
+  foldr (fun o gamma => gamma.[o <- (existT _ x v)]) gamma outs.
 
 (** A matrix over the element type y as one over x. **)
 Definition cast_elem {y x : Elem} (H : y = x) (v : M2 (denote y)) : M2 (denote x) :=
@@ -636,10 +634,9 @@ with
           let b := gamma.[HB] in
           let ok := Hok HA HB in
           bind_outputs gamma outs
-            (existT _ (projT1 a)
                (interp_gemm (projT1 a) (bcast2 (projT2 a) (gemm_rank_a ok))
                   (cast_elem (gemm_elem_b ok) (bcast2 (projT2 b) (gemm_rank_b ok)))
-                  None attribs (gemm_int ok) (gemm_inner ok)))
+                  None attribs (gemm_int ok) (gemm_inner ok))
       | [:: A; B; C] => fun _ Hin Hok =>
           let HA := (andP Hin).1 in
           let HB := (andP (andP Hin).2).1 in
@@ -649,11 +646,10 @@ with
           let c := gamma.[HC] in
           let ok := Hok HA HB HC in
           bind_outputs gamma outs
-            (existT _ (projT1 a)
                (interp_gemm (projT1 a) (bcast2 (projT2 a) (gemm_rank_a ok))
                   (cast_elem (gemm_elem_b ok) (bcast2 (projT2 b) (gemm_rank_b ok)))
                   (Some (cast_elem (proj1 (gemm_c ok)) (bcast2 (projT2 c) (proj2 (gemm_c ok)))))
-                  attribs (gemm_int ok) (gemm_inner ok)))
+                  attribs (gemm_int ok) (gemm_inner ok))
       | [::] => fun Hv _ _ => False_rect _ (notF Hv)
       | [:: _] => fun Hv _ _ => False_rect _ (notF Hv)
       | [:: _, _, _, _ & _] => fun Hv _ _ => False_rect _ (notF Hv)
@@ -662,7 +658,7 @@ with
       match (op =? """Relu""")%string as r return (if r then size inps == 1%nat else false) -> {fmap string -> {x : Elem & T (denote x)}} with
       | true => fun Hv =>
         match inps as l return size l == 1%nat -> all (fun i => i \in domf gamma) l -> {fmap string -> {x : Elem & T (denote x)}} with
-        | [:: A] => fun _ Hin => bind_outputs gamma outs (interp_relu gamma.[(andP Hin).1])
+        | [:: A] => fun _ Hin => bind_outputs gamma outs (interp_relu (projT2 gamma.[((andP Hin).1)]))
         | [::] => fun Hv _ => False_rect _ (notF Hv)
         | [:: _, _ & _] => fun Hv _ => False_rect _ (notF Hv)
         end Hv Hin
@@ -777,19 +773,20 @@ case: n => [[|A [|B [|C [|? ?]]]] outs nm [s|] dom ov attrs doc meta dev] //=.
 Qed.
 
 (** The names and values of gamma with v bound to outs. **)
-Lemma bind_outputs_dom gamma outs v s :
+Lemma bind_outputs_dom gamma outs {x : Elem} (v : T (denote x)) s :
   s \in domf (bind_outputs gamma outs v) = (s \in outs) || (s \in domf gamma).
 Proof. by elim: outs => //= o outs IH; rewrite in_fsetU in_fset1 IH inE orbA. Qed.
 
-Lemma bind_outputs_fnd gamma outs v s :
-  (bind_outputs gamma outs v).[? s] = if s \in outs then Some v else gamma.[? s].
+Lemma bind_outputs_fnd gamma outs {x : Elem} (v : T (denote x)) s :
+  (bind_outputs gamma outs v).[? s] = if s \in outs then Some (existT _ x v) else gamma.[? s].
 Proof. by elim: outs => //= o outs IH; rewrite fnd_set inE IH; case: eqP. Qed.
 
 (** Binding a value of the model dtype to names that have its dims keeps the
 invariant. **)
-Lemma bind_outputs_ok {dt shn defined gamma} outs (v : {x : Elem & T (denote x)}) :
-  gamma_ok dt shn defined gamma -> Some (sval (projT1 v)) = dt ->
-  all (fun o => shn o == Some (shape_dims v)) outs ->
+Lemma bind_outputs_ok {dt shn defined gamma} outs {x : Elem}
+  (v : T (denote x)) :
+  gamma_ok dt shn defined gamma -> Some (sval x) = dt ->
+  all (fun o => shn o == Some (shape_dims (existT _ x v))) outs ->
   gamma_ok dt shn (outs ++ defined)%SEQ (bind_outputs gamma outs v).
 Proof.
 move=> ok Ev /allP Hsh s; rewrite mem_cat => sin.
