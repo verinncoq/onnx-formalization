@@ -169,16 +169,17 @@ Qed.
 Definition interp_gemmR (A B : M2 R) (C : option (M2 R)) (attribs : seq AttributeProto)
   (Hk : (trans_shape (gemm_transB attribs) (projT1 B, projT1 (projT2 B))).1%:num
         = (trans_shape (gemm_transA attribs) (projT1 A, projT1 (projT2 A))).2%:num)
+  (Hc : gemm_c_ok A B C (gemm_transA attribs) (gemm_transB attribs))
   : T R :=
   let alpha := R_of_float32 (gemm_alpha attribs) in
   let beta := R_of_float32 (gemm_beta attribs) in
   let A' := trans_mx (gemm_transA attribs) (matrix_of_ntensor (projT2 (projT2 A))) in
   let B' := castmx (Hk, erefl) (trans_mx (gemm_transB attribs) (matrix_of_ntensor (projT2 (projT2 B)))) in
-  match C with
-  | Some C => tensor_of_mx (alpha *: (A' *m B')
-                            + beta *: bcast_mx (matrix_of_ntensor (projT2 (projT2 C))))%R
-  | None => tensor_of_mx (alpha *: (A' *m B'))%R
-  end.
+  match C as C0 return gemm_c_ok A B C0 (gemm_transA attribs) (gemm_transB attribs) -> T R with
+  | Some C => fun Hc => tensor_of_mx (alpha *: (A' *m B')
+                            + beta *: bcast_mx (matrix_of_ntensor (projT2 (projT2 C))) Hc)%R
+  | None => fun _ => tensor_of_mx (alpha *: (A' *m B'))%R
+  end Hc.
 
 (** The value of a Relu node on the value of its input: [Num.max x 0] on
     every entry.  Any rank. *)
@@ -204,13 +205,22 @@ Record gemm_valuesR_ok (a b : T R) (c : option (T R)) (attribs : seq AttributePr
       let sb := gemm_shape (projT1 (projT2 b)) in
       (trans_shape (gemm_transB attribs) (sb.1, sb.2)).1%:num
       = (trans_shape (gemm_transA attribs) (sa.1, sa.2)).2%:num;
-    gemmR_c : if c is Some c then (projT1 c <= 2)%nat else true
+    gemmR_c : if c is Some c then (projT1 c <= 2)%nat else true;
+    gemmR_bcast :
+      let sa := gemm_shape (projT1 (projT2 a)) in
+      let sb := gemm_shape (projT1 (projT2 b)) in
+      if c is Some c then
+        let sc := gemm_shape (projT1 (projT2 c)) in
+        bcast_ok sc.1%:num sc.2%:num (trans_shape (gemm_transA attribs) (sa.1, sa.2)).1%:num
+                 (trans_shape (gemm_transB attribs) (sb.1, sb.2)).2%:num
+      else true
   }.
 
 Arguments gemmR_rank_a {a b c attribs}.
 Arguments gemmR_rank_b {a b c attribs}.
 Arguments gemmR_inner {a b c attribs}.
 Arguments gemmR_c {a b c attribs}.
+Arguments gemmR_bcast {a b c attribs}.
 
 (** The facts above for the values of the inputs of n in gamma. *)
 Definition node_valuesR_ok (gamma : {fmap string -> T R}) (n : NodeProto) : Prop :=
@@ -253,7 +263,7 @@ with
           let ok := Hok HA HB in
           bind_outputsR gamma outs
             (interp_gemmR (bcast2 a (gemmR_rank_a ok)) (bcast2 b (gemmR_rank_b ok))
-               None attribs (gemmR_inner ok))
+               None attribs (gemmR_inner ok) (gemmR_bcast ok))
       | [:: A; B; C] => fun _ Hin Hok =>
           let HA := (andP Hin).1 in
           let HB := (andP (andP Hin).2).1 in
@@ -264,7 +274,7 @@ with
           let ok := Hok HA HB HC in
           bind_outputsR gamma outs
             (interp_gemmR (bcast2 a (gemmR_rank_a ok)) (bcast2 b (gemmR_rank_b ok))
-               (Some (bcast2 c (gemmR_c ok))) attribs (gemmR_inner ok))
+               (Some (bcast2 c (gemmR_c ok))) attribs (gemmR_inner ok) (gemmR_bcast ok))
       | [::] => fun Hv _ _ => False_rect _ (notF Hv)
       | [:: _] => fun Hv _ _ => False_rect _ (notF Hv)
       | [:: _, _, _, _ & _] => fun Hv _ _ => False_rect _ (notF Hv)
@@ -325,6 +335,11 @@ split.
 - by move: kk; rewrite -(tAE ra) -(tBE rb) /gemm_transA /gemm_transB E /= => ->.
 - case: c cok => [c|] //=; case: (mat_of_dims _) => h w /andP [rc _].
   by rewrite -shapeR_rank.
+- case: c cok => [c|] //= H.
+  have rc : (projT1 c <= 2)%nat.
+    by move: H; rewrite -shapeR_rank; case: (mat_of_dims _) => h w /andP [].
+  move: H; rewrite -(tAE ra) -(tBE rb) /shapeR -(gemm_shapeE _ _ rc) /= => /andP [_].
+  by rewrite /gemm_transA /gemm_transB E.
 Qed.
 
 (** The values of the inputs of a well typed node are as a Gemm needs. *)
@@ -384,11 +399,11 @@ change (map (fun q : {posnum nat} => q%:num)
 by rewrite finfun_of_tupleK.
 Qed.
 
-Lemma shapeR_interp_gemmR A B C attribs Hk :
-  shapeR (interp_gemmR A B C attribs Hk)
+Lemma shapeR_interp_gemmR A B C attribs Hk Hc :
+  shapeR (interp_gemmR A B C attribs Hk Hc)
   = [:: (trans_shape (gemm_transA attribs) (projT1 A, projT1 (projT2 A))).1%:num;
         (trans_shape (gemm_transB attribs) (projT1 B, projT1 (projT2 B))).2%:num].
-Proof. by rewrite /interp_gemmR; case: C => [C|]; exact: shapeR_tensor_of_mx. Qed.
+Proof. by rewrite /interp_gemmR; case: C Hc => [C|] Hc; exact: shapeR_tensor_of_mx. Qed.
 
 (** The node's outputs get the dims shn gives them, and the defined names
     keep their values. *)

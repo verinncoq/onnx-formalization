@@ -1,4 +1,3 @@
-
 Set Warnings "-notation-overridden,-ambiguous-paths".
 From ONNXFormalization.ONNXConverter Require Import model.
 
@@ -11,7 +10,7 @@ From ONNXFormalization.ProtobufDatatypes Require Export float.
 From ONNXFormalization.ProtobufDatatypes Require Export int.
 From ONNXFormalization.ProtobufDatatypes Require Export bytes.
 From Flocq Require Import Bits.
-From ONNXFormalization.VNNLIB.ONNX Require Import Syntax Semantics mc_inst real inst_syntax.
+From ONNXFormalization.VNNLIB.ONNX Require Import Syntax Semantics mc_inst real inst_syntax qTensor.
 From ONNXFormalization.ONNXEvaluator Require Import onnx_evaluator op_comp op_add op_matmul op_neg.
 Import Order.TTheory.
 Import Order.DefaultSeqProdOrder.
@@ -118,14 +117,15 @@ model_well_formed (the fuel by acyclic_at, as in evaluation_cannot_fail).
 Intermediate vertices evaluate to a tensor of some type d'.
 *)
 
+From ONNXFormalization.ONNXEvaluator Require Import valid_types.
 Definition gemm_2_inputs {R : validOpType} {m n p} (a b : R) (m1 : 'M[R]_(m, n))
   (m2 : 'M[R]_(n, p)) : 'M[R]_(m,p) :=
-  \matrix[mulmx_key]_(i, k) \big[add/zero]_j (add (mul (mul a (m1 i j)) (m2 j k)) (mul b zero)).
+  \matrix[mulmx_key]_(i, k) add (\big[add/zero]_j mul (mul a (m1 i j)) (m2 j k)) (mul b zero).
 
 Definition gemm_3_inputs {R : validOpType} {m n p}
   (a b : R) (m1 : 'M[R]_(m, n)) (m2 : 'M[R]_(n, p)) (m3 : 'M[R]_(m, p))
  : 'M[R]_(m, p) :=
-  (map2_mx (fun x y => add x (mul b y)) (\matrix[mulmx_key]_(i, k) \big[add/zero]_j (mul (mul (m1 i j) a) (m2 j k))) m3).
+  (map2_mx (fun x y => add x (mul b y)) (\matrix[mulmx_key]_(i, k) \big[add/zero]_j (mul (mul a (m1 i j)) (m2 j k))) m3).
 
 (* Definition gemm_2_inputs {R} {m n p} (zero : R) (mul : R -> R -> R) (add : R -> R -> R) *)
 (*   (a b : R) (m1 : 'M[R]_(m, n)) (m2 : 'M[R]_(n, p)) : 'M[R]_(m, p) := *)
@@ -135,8 +135,8 @@ Definition gemm_3_inputs {R : validOpType} {m n p}
 (*   (a b : R) (m1 : 'M[R]_(m, n)) (m2 : 'M[R]_(n, p)) (m3 : 'M[R]_(m, p)) : 'M[R]_(m, p) := *)
 (*   (map2_mx (fun x y => add x (mul b y)) (\matrix[mulmx_key]_(i, k) \big[add/zero]_j (mul (mul (m1 i j) a) (m2 j k))) m3). *)
 
-Definition op_relu {R : validOpType} {m n} (m1 : 'M[R]_(m, n)) : 'M[R]_(m, n) :=
-  map_mx (fun x => if lt x zero then zero else x) m1.
+Definition op_relu {R : validOpType} {k} {us : {posnum nat}^k} (t : 'nT[R]_(us)) : 'nT[R]_(us) :=
+  @Tensor _ _ us [tuple] _ (map_mx (fun x => if is_neg x then zero else x) (\val t)).
 
 Open Scope fmap_scope.
 
@@ -528,9 +528,33 @@ Definition bidx_pos (m : {posnum nat}) (k : nat) : 'I_m%:num :=
   | false => fun _ => Ordinal (posnat_gt0 m)
   end erefl.
 
-(** C broadcast to the n by p output of a Gemm. **)
-Definition bcast_mx {R} {h w : {posnum nat}} {n p : nat} (C : 'M[R]_(h%:num, w%:num)) : 'M[R]_(n, p) :=
+(** C broadcast to the n by p output of a Gemm: along a dim of size 1 the
+entry is copied. Only for a C that broadcasts. **)
+Definition bcast_mx {R} {h w : {posnum nat}} {n p : nat} (C : 'M[R]_(h%:num, w%:num))
+  (H : bcast_ok h%:num w%:num n p) : 'M[R]_(n, p) :=
   \matrix_(i, j) C (bidx_pos h i) (bidx_pos w j).
+
+(** C, if any, broadcasts to the output of a Gemm of A and B. **)
+Definition gemm_c_ok {R} (A B : M2 R) (C : option (M2 R)) (transA transB : int64) : bool :=
+  if C is Some C then
+    bcast_ok (projT1 C)%:num (projT1 (projT2 C))%:num
+             (trans_shape transA (projT1 A, projT1 (projT2 A))).1%:num
+             (trans_shape transB (projT1 B, projT1 (projT2 B))).2%:num
+  else true.
+
+Definition interp_gemm_gen {R : validOpType} (A B : M2 R) (C : option (M2 R))
+  (alpha beta : R) (transA transB : int64)
+  (Hk : (trans_shape transB (projT1 B, projT1 (projT2 B))).1%:num
+        = (trans_shape transA (projT1 A, projT1 (projT2 A))).2%:num)
+  (Hc : gemm_c_ok A B C transA transB)
+  : T R :=
+  let A' := trans_mx transA (matrix_of_ntensor (projT2 (projT2 A))) in
+  let B' := castmx (Hk, erefl) (trans_mx transB (matrix_of_ntensor (projT2 (projT2 B)))) in
+  match C as C0 return gemm_c_ok A B C0 transA transB -> T R with
+  | Some C => fun Hc => tensor_of_mx (gemm_3_inputs alpha beta A' B'
+                             (bcast_mx (matrix_of_ntensor (projT2 (projT2 C))) Hc))
+  | None => fun _ => tensor_of_mx (gemm_2_inputs alpha beta A' B')
+  end Hc.
 
 (** The value of a Gemm node on the values of its inputs, read as matrices
 of the element type x, with alpha and beta integers over an integer dtype and
@@ -540,23 +564,18 @@ Definition interp_gemm (x : Elem) (A B : M2 (denote x)) (C : option (M2 (denote 
   (Hint : (sval x == FLOAT_TensorProto) || gemm_int_attrs_ok attribs)
   (Hk : (trans_shape (gemm_transB attribs) (projT1 B, projT1 (projT2 B))).1%:num
         = (trans_shape (gemm_transA attribs) (projT1 A, projT1 (projT2 A))).2%:num)
+  (Hc : gemm_c_ok A B C (gemm_transA attribs) (gemm_transB attribs))
   : T (denote x) :=
   let alpha := elem_of_float32 x (gemm_alpha attribs) (gemm_int_alpha Hint) in
   let beta := elem_of_float32 x (gemm_beta attribs) (gemm_int_beta Hint) in
-  let A' := trans_mx (gemm_transA attribs) (matrix_of_ntensor (projT2 (projT2 A))) in
-  let B' := castmx (Hk, erefl) (trans_mx (gemm_transB attribs) (matrix_of_ntensor (projT2 (projT2 B)))) in
-  match C with
-  | Some C => tensor_of_mx (gemm_3_inputs alpha beta A' B'
-                              (bcast_mx (matrix_of_ntensor (projT2 (projT2 C)))))
-  | None => tensor_of_mx (gemm_2_inputs alpha beta A' B')
-  end.
+  interp_gemm_gen A B C alpha beta (gemm_transA attribs) (gemm_transB attribs) Hk Hc.
 
 (** The value of a Relu node on the value of its input: relu on every entry
 of the tensor, read as its matrix of entries and cast back. Any rank. **)
 Definition interp_relu {x : validOpType} (A : T x) : T x :=
     (existT (fun k => {us : {posnum nat} ^ k & 'nT[x]_(us)}) (projT1 A)
        (existT (fun us => 'nT[x]_(us)) (projT1 (projT2 A))
-          (Tensor (op_relu (tensor_val (projT2 (projT2 A))))))).
+          (op_relu (projT2 (projT2 A))))).
 
 (** gamma with v bound to every name in outs. **)
 Definition bind_outputs (gamma : {fmap string -> {x : Elem & T (denote x)}})
@@ -585,7 +604,15 @@ Record gemm_values_ok (a b : {x : Elem & T (denote x)}) (c : option {x : Elem & 
       let sb := gemm_shape (projT1 (projT2 (projT2 b))) in
       (trans_shape (gemm_transB attribs) (sb.1, sb.2)).1%:num
       = (trans_shape (gemm_transA attribs) (sa.1, sa.2)).2%:num;
-    gemm_c : if c is Some c then projT1 c = projT1 a /\ (projT1 (projT2 c) <= 2)%nat else True
+    gemm_c : if c is Some c then projT1 c = projT1 a /\ (projT1 (projT2 c) <= 2)%nat else True;
+    gemm_bcast :
+      let sa := gemm_shape (projT1 (projT2 (projT2 a))) in
+      let sb := gemm_shape (projT1 (projT2 (projT2 b))) in
+      if c is Some c then
+        let sc := gemm_shape (projT1 (projT2 (projT2 c))) in
+        bcast_ok sc.1%:num sc.2%:num (trans_shape (gemm_transA attribs) (sa.1, sa.2)).1%:num
+                 (trans_shape (gemm_transB attribs) (sb.1, sb.2)).2%:num
+      else true
   }.
 
 Arguments gemm_rank_a {a b c attribs}.
@@ -594,6 +621,7 @@ Arguments gemm_rank_b {a b c attribs}.
 Arguments gemm_int {a b c attribs}.
 Arguments gemm_inner {a b c attribs}.
 Arguments gemm_c {a b c attribs}.
+Arguments gemm_bcast {a b c attribs}.
 
 (** The facts above for the values of the inputs of n in gamma. **)
 Definition node_values_ok (gamma : {fmap string -> {x : Elem & T (denote x)}}) (n : NodeProto) : Prop :=
@@ -636,7 +664,7 @@ with
           bind_outputs gamma outs
                (interp_gemm (projT1 a) (bcast2 (projT2 a) (gemm_rank_a ok))
                   (cast_elem (gemm_elem_b ok) (bcast2 (projT2 b) (gemm_rank_b ok)))
-                  None attribs (gemm_int ok) (gemm_inner ok))
+                  None attribs (gemm_int ok) (gemm_inner ok) (gemm_bcast ok))
       | [:: A; B; C] => fun _ Hin Hok =>
           let HA := (andP Hin).1 in
           let HB := (andP (andP Hin).2).1 in
@@ -649,7 +677,7 @@ with
                (interp_gemm (projT1 a) (bcast2 (projT2 a) (gemm_rank_a ok))
                   (cast_elem (gemm_elem_b ok) (bcast2 (projT2 b) (gemm_rank_b ok)))
                   (Some (cast_elem (proj1 (gemm_c ok)) (bcast2 (projT2 c) (proj2 (gemm_c ok)))))
-                  attribs (gemm_int ok) (gemm_inner ok))
+                  attribs (gemm_int ok) (gemm_inner ok) (gemm_bcast ok))
       | [::] => fun Hv _ _ => False_rect _ (notF Hv)
       | [:: _] => fun Hv _ _ => False_rect _ (notF Hv)
       | [:: _, _, _, _ & _] => fun Hv _ _ => False_rect _ (notF Hv)
@@ -745,6 +773,11 @@ split.
 - case: c Ec cok => [c|] //= Ec; case: (mat_of_dims _) => h w /andP [rc _]; split.
   + by apply: val_inj; move: Ec; rewrite -Ea => -[].
   + by rewrite -shape_dims_rank.
+- case: c Ec cok => [c|] //= Ec H.
+  have rc : (projT1 (projT2 c) <= 2)%nat.
+    by move: H; rewrite -shape_dims_rank; case: (mat_of_dims _) => h w /andP [].
+  move: H; rewrite -(tAE ra) -(tBE rb) /shape_dims -(gemm_shapeE _ _ rc) /= => /andP [_].
+  by rewrite /gemm_transA /gemm_transB E.
 Qed.
 
 (** The values of the inputs of a well typed node are as a Gemm needs. **)
@@ -808,11 +841,11 @@ by rewrite finfun_of_tupleK.
 Qed.
 
 (** The dims of the value of a Gemm: the rows of A' and the columns of B'. **)
-Lemma shape_dims_interp_gemm x A B C attribs Hint Hk :
-  shape_dims (existT _ x (interp_gemm x A B C attribs Hint Hk))
+Lemma shape_dims_interp_gemm x A B C attribs Hint Hk Hc :
+  shape_dims (existT _ x (interp_gemm x A B C attribs Hint Hk Hc))
   = [:: (trans_shape (gemm_transA attribs) (projT1 A, projT1 (projT2 A))).1%:num;
         (trans_shape (gemm_transB attribs) (projT1 B, projT1 (projT2 B))).2%:num].
-Proof. by rewrite /interp_gemm; case: C => [C|]; exact: shape_dims_tensor_of_mx. Qed.
+Proof. by rewrite /interp_gemm /interp_gemm_gen; case: C Hc => [C|] Hc; exact: shape_dims_tensor_of_mx. Qed.
 
 (** The node's outputs get the model dtype and the dims shn gives them, and
 the defined names keep their values. **)
@@ -1605,34 +1638,26 @@ Definition modelTensorProto (y : NetworkType (ElementType syntax_inst))
 
 Definition tle (d : TensorType (ElementType syntax_inst)) : TensorComp denote d.
 Proof.
-case: d => [[/= [] //= Px]] [k dims] /= t1 t2.
-exact: [forall ij, binary_le (\val t1 ij.1 ij.2) (\val t2 ij.1 ij.2)].
-exact: [forall ij, (\val t1 ij.1 ij.2) <= (\val t2 ij.1 ij.2)].
-exact: [forall ij, (\val t1 ij.1 ij.2) <= (\val t2 ij.1 ij.2)].
+case: d => [types [k dims]] /= t1 t2.
+exact [forall ij, le (\val t1 ij.1 ij.2) (\val t2 ij.1 ij.2)].
 Defined.
 
 Definition tlt (d : TensorType (ElementType syntax_inst)) : TensorComp denote d.
 Proof.
-case: d => [[/= [] //= Px]] [k dims] /= t1 t2.
-exact: [forall ij, binary_lt (\val t1 ij.1 ij.2) (\val t2 ij.1 ij.2)].
-exact: [forall ij, (\val t1 ij.1 ij.2) < (\val t2 ij.1 ij.2)].
-exact: [forall ij, (\val t1 ij.1 ij.2) < (\val t2 ij.1 ij.2)].
+case: d => [types [k dims]] /= t1 t2.
+exact [forall ij, lt (\val t1 ij.1 ij.2) (\val t2 ij.1 ij.2)].
 Defined.
 
 Definition tge (d : TensorType (ElementType syntax_inst)) : TensorComp denote d.
 Proof.
-case: d => [[/= [] //= Px]] [k dims] /= t1 t2.
-exact: [forall ij, binary_ge (\val t1 ij.1 ij.2) (\val t2 ij.1 ij.2)].
-exact: [forall ij, (\val t1 ij.1 ij.2) >= (\val t2 ij.1 ij.2)].
-exact: [forall ij, (\val t1 ij.1 ij.2) >= (\val t2 ij.1 ij.2)].
+case: d => [types [k dims]] /= t1 t2.
+exact [forall ij, le (\val t2 ij.1 ij.2) (\val t1 ij.1 ij.2)].
 Defined.
 
 Definition tgt (d : TensorType (ElementType syntax_inst)) : TensorComp denote d.
 Proof.
-case: d => [[/= [] //= Px]] [k dims] /= t1 t2.
-exact: [forall ij, binary_gt (\val t1 ij.1 ij.2) (\val t2 ij.1 ij.2)].
-exact: [forall ij, (\val t1 ij.1 ij.2) > (\val t2 ij.1 ij.2)].
-exact: [forall ij, (\val t1 ij.1 ij.2) > (\val t2 ij.1 ij.2)].
+case: d => [types [k dims]] /= t1 t2.
+exact [forall ij, lt (\val t2 ij.1 ij.2) (\val t1 ij.1 ij.2)].
 Defined.
 
 Definition teq (d : TensorType (ElementType syntax_inst)) : TensorComp denote d.
@@ -1642,6 +1667,7 @@ Definition tneq (d : TensorType (ElementType syntax_inst)) : TensorComp denote d
   fun t1 t2 =>
   negb (teq d t1 t2).
 
+(* TODO: add neg to validOpType or validType *)
 Definition tneg (d : TensorType (ElementType syntax_inst)) : TensorOp1 denote d.
 Proof.
 case: d => [[[]]] //= type_in [k dims] t.
@@ -1650,6 +1676,7 @@ exact: (@Tensor _ _ dims _ int32 (map_mx (fun h1 => int32_of_Z (- (Z_of_int32 h1
 exact: (@Tensor _ _ dims _ int64 (map_mx (fun h1 => int64_of_Z (- (Z_of_int64 h1))) (\val t))).
 Defined.
 
+(* TODO: add add to validOpType or validtype *)
 Definition tadd (d : TensorType (ElementType syntax_inst)) : TensorOp2 denote d.
 Proof.
 case: d => [[[]]] //= type_in [k dims] t u.
@@ -1661,11 +1688,8 @@ Defined.
 
 Definition tmul (d : TensorType (ElementType syntax_inst)) : TensorOp2 denote d.
 Proof.
-case: d => [[[]]] //= type_in [k dims] t u.
-exact: (@Tensor _ _ dims _ float32 (map2_mx (b32_mult BinarySingleNaN.mode_NE) (\val t) (\val u))).
-exact: (@Tensor _ _ dims _ int32 (map2_mx (fun h1 h2 => int32_of_Z
-                                                       ((Z_of_int32 h2) * (Z_of_int32 h1))) (\val t) (\val u))).
-exact: (@Tensor _ _ dims _ int64 (map2_mx (fun h1 h2 => int64_of_Z ((Z_of_int64 h1) * (Z_of_int64 h2))) (\val t) (\val u))).
+case: d => [types [k dims]] /= t1 t2.
+exact: (@Tensor _ _ dims _ _ (map2_mx mul (\val t1) (\val t2))).
 Defined.
 
 Definition semantics_inst : NetworkTheorySemantics syntax_inst :=

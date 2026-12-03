@@ -10,7 +10,7 @@ From ONNXFormalization.ProtobufDatatypes Require Export float.
 From ONNXFormalization.ProtobufDatatypes Require Export int.
 From ONNXFormalization.ProtobufDatatypes Require Export bytes.
 From Flocq Require Import Bits.
-From ONNXFormalization.VNNLIB.ONNX Require Import Syntax Semantics mc_inst real.
+From ONNXFormalization.VNNLIB.ONNX Require Import Syntax Semantics mc_inst qTensor real.
 From ONNXFormalization.ONNXEvaluator Require Import onnx_evaluator op_comp op_add op_matmul op_neg.
 Import Order.TTheory.
 Import Order.DefaultSeqProdOrder.
@@ -693,7 +693,7 @@ Definition broadcastable_vector {T} (dim1_a dim2_a : nat) (b : matrix T) : bool 
          if transpose b is [:: row] then (defined_b_dim =? dim1_a)%nat else false
        else false.
 
-Definition broadcastable_matrix {T} (dim1_a dim2_a : nat) (dims_b : seq nat)
+Definition broadcastable_matrix_dims {T} (dim1_a dim2_a : nat) (dims_b : seq nat)
   (b : matrix T) : bool :=
   if dims_b is [::] then
     if b is [::[::k]] then true else false
@@ -702,6 +702,26 @@ Definition broadcastable_matrix {T} (dim1_a dim2_a : nat) (dims_b : seq nat)
             else if dims_b is [:: _; 1%nat] then broadcastable_vector dim1_a dim2_a b
                  else if dims_b is [:: dim1_b; dim2_b] then (dim1_a =? dim1_b)%nat && (dim2_a =? dim2_b)%nat
                       else false.
+
+(** As [broadcast_2d]: a [b] with one element is a scalar whatever its dims. *)
+Definition broadcastable_matrix {T} (dim1_a dim2_a : nat) (dims_b : seq nat)
+  (b : matrix T) : bool :=
+  if b is [:: [:: _]] then true else broadcastable_matrix_dims dim1_a dim2_a dims_b b.
+
+(** Either [b] has one element, or [broadcast_2d] and [broadcastable_matrix]
+    are their dims-based versions. *)
+Lemma broadcast_2d_cases {T} n k dims (b : matrix T) :
+  (exists s, b = [:: [:: s]]) \/
+  (broadcast_2d n k dims b = broadcast_2d_dims n k dims b /\
+   broadcastable_matrix n k dims b = broadcastable_matrix_dims n k dims b).
+Proof.
+case: b => [|[|x [|y r]] [|r' rs]]; try by right.
+by left; exists x.
+Qed.
+
+Lemma broadcastable_matrix_dimsP {T} n k dims (b : matrix T) :
+  broadcastable_matrix_dims n k dims b -> broadcastable_matrix n k dims b.
+Proof. by case: (broadcast_2d_cases n k dims b) => [[s ->] | [_ ->]]. Qed.
 
 Lemma repeat_is_nseq {T} (n : nat) (t : T) : ListDef.repeat t n = nseq n t.
 Proof.
@@ -846,6 +866,9 @@ Lemma broadcast_mat {T} n k dims (b : matrix T) :
   exists c, broadcast_2d n k dims b = Success c /\ is_mat n k c.
 Proof.
 move=> n0 k0.
+case: (broadcast_2d_cases n k dims b) => [[x ->] _ _ | [-> ->]].
+  by eexists; split; first reflexivity; rewrite !repeat_is_nseq is_mat_nseq // size_nseq.
+rewrite /broadcast_2d_dims.
 case: dims => [|d1 [|d2 [|d3 ds]]].
 - case: b => [|[|x [|? ?]] [|? ?]] //= _ _.
   by eexists; split; first reflexivity; rewrite !repeat_is_nseq is_mat_nseq // size_nseq.
@@ -853,7 +876,7 @@ case: dims => [|d1 [|d2 [|d3 ds]]].
 - case: d1 => [|[|d1]]; case: d2 => [|[|d2]] => H Hb;
     first [ exact: (broadcast_vector_mat _ _ _ n0 k0 H)
           | have /andP [/Nat.eqb_spec Hn /Nat.eqb_spec Hk] : ((n =? _) && (k =? _))%nat := H;
-            subst; rewrite // /broadcast_2d /= ?Nat.eqb_refl; by exists b ].
+            subst; rewrite // /= ?Nat.eqb_refl; by exists b ].
 - by case: d1 => [|[|d1]]; case: d2 => [|[|d2]].
 Qed.
 
@@ -1321,14 +1344,25 @@ have p0 := @if_Z0_pos (Z_of_int64 transB) _ _ w2 h2.
   by apply: isSuccess_bind; apply: (gemm_int64_success _ _ _ _ _ _ _ _ _ _ _ n0 k0 p0 HA HB).
 Qed.
 
+(** An h by w matrix broadcasts to n by p (ONNX unidirectional broadcasting)
+    when each of its dims is 1 or the target dim. *)
+Definition bcast_ok (h w n p : nat) : bool :=
+  ((h == 1%nat) || (h == n)) && ((w == 1%nat) || (w == p)).
+
 Lemma broadcastable_of_mat {T} n p h w (C : matrix T) :
-  (0 < h)%nat -> (0 < w)%nat -> is_mat h w C ->
-  (if h == 1%nat then w == p else (h == n) && ((w == 1%nat) || (w == p))) ->
+  (0 < h)%nat -> (0 < w)%nat -> is_mat h w C -> bcast_ok h w n p ->
   broadcastable_matrix n p [:: h; w] C.
 Proof.
-move=> h0 w0 HC.
+move=> h0 w0 HC Hb.
+have [/andP [/eqP h1 /eqP w1] | Nhw] := boolP ((h == 1%nat) && (w == 1%nat)).
+  by subst h w; case: C HC => [|[|x [|y r]] [|r' rs]] //; rewrite ?is_mat_cons //=.
+have {Nhw} : if h == 1%nat then w == p else (h == n) && ((w == 1%nat) || (w == p)).
+  move: Hb Nhw; rewrite /bcast_ok; case: (h == 1%nat) => /andP [Hh Hw].
+  + by move=> /= /negbTE w1; move: Hw; rewrite w1.
+  + by move=> _; move: Hh => /= ->.
+move=> {Hb} Hb; apply: broadcastable_matrix_dimsP; move: Hb.
 have HtC := @transpose_mat _ _ _ _ h0 HC.
-rewrite /broadcastable_matrix /broadcastable_vector (@shape_mat _ _ _ _ h0 w0 HC).
+rewrite /broadcastable_matrix_dims /broadcastable_vector (@shape_mat _ _ _ _ h0 w0 HC).
 move: HtC; move: (transpose C) => tC HtC.
 case: h h0 HC HtC => [|[|h]] // _ HC HtC.
 - move=> /eqP <-.
@@ -1347,7 +1381,7 @@ Definition gemm3_dims_ok (d0 d1 d2 : seq int64) (a : seq AttributeProto) : bool 
   let p := if Z_of_int64 transB is 0%Z then (mat_dims d1).2 else (mat_dims d1).1 in
   let: (h, w) := mat_dims d2 in
   [&& gemm_dims_ok d0 d1 a, dims_correct d2 &
-      if h == 1%nat then w == p else (h == n) && ((w == 1%nat) || (w == p))].
+      bcast_ok h w n p].
 
 Lemma gemm_three_success (t0 t1 t2 : TensorProto) (a : seq AttributeProto) :
   tensors_match [:: t0; t1; t2] -> tensorProtoSized t0 -> tensorProtoSized t1 ->
@@ -2382,7 +2416,7 @@ Definition gemm_out_dims (attrs : seq AttributeProto) (da db : seq nat)
   let c_ok := if dc is Some dc then
                 let: (h, w) := mat_of_dims dc in
                 (size dc <= 2)%nat &&
-                (if h == 1%nat then w == p else (h == n) && ((w == 1%nat) || (w == p)))
+                bcast_ok h w n p
               else true in
   if [&& (size da <= 2)%nat, (size db <= 2)%nat, k == k' & c_ok]
   then Some [:: n; p] else None.
@@ -2438,7 +2472,7 @@ Lemma gemm_out_dimsP attrs da db dc ds :
       if dc is Some dc then
         let: (h, w) := mat_of_dims dc in
         (size dc <= 2)%nat &&
-        (if h == 1%nat then w == p else (h == n) && ((w == 1%nat) || (w == p)))
+        bcast_ok h w n p
       else true].
 Proof.
 rewrite /gemm_out_dims; case: (get_gemm_attributes attrs) => [[[? ?] tA] tB].
