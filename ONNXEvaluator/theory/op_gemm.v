@@ -388,7 +388,7 @@ Definition gemm_two_inputs' (A B: TensorProto) (a: list AttributeProto) : error_
 
 (** SUGGESTED GeMM **)
 
-From ONNXFormalization.ONNXEvaluator Require Import valid_types.
+From ONNXFormalization.ONNXEvaluator Require Import apply_op.
 
 Definition matrix_of_tensor {R : validType} (t: tensor R)
   : error_option (matrix R) :=
@@ -497,7 +497,7 @@ From mathcomp Require Import tuple.
 Open Scope form_scope.
 
 Definition gemm_3 (a: list AttributeProto) {R : validType} (ts : 3.-tuple (tensor R))
-  : error_option (tensor R) :=
+  : error_option (1.-tuple (tensor R)) :=
   let A := [tnth ts 0] in
   let B := [tnth ts 1] in
   let C := [tnth ts 2] in
@@ -509,14 +509,15 @@ Definition gemm_3 (a: list AttributeProto) {R : validType} (ts : 3.-tuple (tenso
       match matrix_of_tensor A, matrix_of_tensor B, matrix_of_tensor C with
       | Success ma, Success mb, Success mc =>
           C_dims <- convert_dims (tdims C) ;;
-          eapp tensor_of_matrix (mgemm ma mb mc alpha' beta' transA transB [fst C_dims; snd C_dims])
+          mat <- mgemm ma mb mc alpha' beta' transA transB [fst C_dims; snd C_dims] ;;
+          Success [tuple (tensor_of_matrix mat)]
       | _, _, _ => Error "Gemm: Could not convert tensors intro matrices."
       end
   | _, _ => Error "Could not convert attributes into valid type."
   end.
 
 Definition gemm_2 (a : list AttributeProto) {R : validType} (ts : 2.-tuple (tensor R))
-  : error_option (tensor R) :=
+  : error_option (1.-tuple (tensor R)) :=
   let A := [tnth ts 0] in
   let B := [tnth ts 1] in
   let (r1, transB) := get_gemm_attributes a in
@@ -526,7 +527,8 @@ Definition gemm_2 (a : list AttributeProto) {R : validType} (ts : 2.-tuple (tens
   | Some alpha', Some beta' =>
       match matrix_of_tensor A, matrix_of_tensor B with
       | Success ma, Success mb =>
-          eapp tensor_of_matrix (mgemm ma mb [[zero]] alpha' beta' transA transB [])
+            mat <- mgemm ma mb [[zero]] alpha' beta' transA transB [];;
+            Success ([tuple (tensor_of_matrix mat)])
       | _, _ => Error "Gemm: Could not convert tensors intro matrices."
       end
   | _, _ => Error "Could not convert attributes into valid type."
@@ -534,11 +536,11 @@ Definition gemm_2 (a : list AttributeProto) {R : validType} (ts : 2.-tuple (tens
 
 Definition gemm (A B C : TensorProto) (attribs : list AttributeProto)
   : error_option (TensorProto) :=
-  apply_op (@gemm_3 attribs) [tuple A; B; C].
+  emap (@thead 0 _) (apply_op (@gemm_3 attribs) [tuple A; B; C]).
 
 Definition gemm_two_inputs (A B : TensorProto) (attribs : list AttributeProto)
   : error_option (TensorProto) :=
-  apply_op (@gemm_2 attribs) [tuple A; B].
+  emap (@thead 0 _) (apply_op (@gemm_2 attribs) [tuple A; B]).
 
 (** * Equivalence of the old Gemm and the [apply_op] form
 

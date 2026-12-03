@@ -7,7 +7,7 @@ From mathcomp Require Import tuple.
 
 From ONNXFormalization.External Require Export error_option.
 From ONNXFormalization.ONNXConverter Require Export model.
-From ONNXFormalization.ONNXEvaluator Require Import valid_types.
+From ONNXFormalization.ONNXEvaluator Require Import apply_op.
 
 (*relu for various datatypes*)
 
@@ -115,17 +115,25 @@ Definition relu (X: TensorProto) : error_option TensorProto :=
 (** SUGGESTED RELU **)
 (* This replaces the entire file with these lines *)
 
+(* Written with [lt] rather than [le zero i] so that it agrees with the
+   per-type versions above on floats: NaN and -0 are returned unchanged. *)
 Definition relu_valid {R : validType} (i : R) : R :=
-  if ge0 i then i else zero.
+  if is_neg i then zero else i.
 
 Definition map_t {R T} (f : R -> T) (x : tensor R) : tensor T :=
   match x with
   | Tensor tdims tdata => Tensor tdims (map f tdata)
   end.
 
-Definition relu_suggested (X: TensorProto) : error_option TensorProto :=
-  apply_op (fun _ xs => Success (map_t relu_valid (thead xs))) [tuple X].
+Open Scope form_scope.
 
+(* The result is let-bound: [tuple e] mentions [e] twice, and extraction
+   would otherwise evaluate the map twice. *)
+Definition relu_op (R : validType) (xs : 1.-tuple (tensor R)) : 1.-tuple (tensor R) :=
+  let y := map_t relu_valid (thead xs) in [tuple y].
+
+Definition relu_suggested (X: TensorProto) : error_option TensorProto :=
+  emap (@thead 0 _) (apply_op (fun x y => Success (relu_op x y)) [tuple X]).
 
 (** * Equivalence of [relu] and [relu_suggested]
 
@@ -136,10 +144,20 @@ Lemma relu_float32_valid (f : float32) : relu_float32 f = relu_valid f.
 Proof. now destruct f as [[]|[]|s pl H|[] m e H]. Qed.
 
 Lemma relu_int32_valid (i : int32) : relu_int32 i = relu_valid i.
-Proof. unfold relu_int32, relu_valid; cbn; unfold ge0_int32. now destruct (Z_of_int32 i). Qed.
+Proof.
+unfold relu_int32, relu_valid, is_neg, is_neg_int32, zero.
+simpl.
+unfold is_neg_int32.
+now destruct (Z_of_int32 i).
+Qed.
 
 Lemma relu_int64_valid (i : int64) : relu_int64 i = relu_valid i.
-Proof. unfold relu_int64, relu_valid; cbn; unfold ge0_int64. now destruct (Z_of_int64 i). Qed.
+Proof.
+unfold relu_int64, relu_valid, is_neg, is_neg_int64, zero.
+simpl.
+unfold is_neg_int64.
+now destruct (Z_of_int64 i).
+Qed.
 
 Theorem relu_equiv (X : TensorProto) :
   getValue (relu X) = getValue (relu_suggested X).

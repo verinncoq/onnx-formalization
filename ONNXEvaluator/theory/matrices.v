@@ -134,8 +134,8 @@ Definition broadcast_2d_vector {T: Type} (dim1_a dim2_a: nat) (b: matrix T) : er
   | _ => Error "Broadcast: Vector matrices must have at least one dimension which is one"
   end.
 
-(*unidirectional broadcasting for two dimensions, as needed in Gemm and defined in ONNX' semantics*)
-Definition broadcast_2d {T: Type} (dim1_a dim2_a: nat) (dims_b: list nat) (b: matrix T) : error_option (matrix T) :=
+(*unidirectional broadcasting for two dimensions, by the dims of b (scalars only as dims [])*)
+Definition broadcast_2d_dims {T: Type} (dim1_a dim2_a: nat) (dims_b: list nat) (b: matrix T) : error_option (matrix T) :=
   match dims_b with
   | [] => (*b is a scalar*)
     match b with
@@ -155,6 +155,15 @@ Definition broadcast_2d {T: Type} (dim1_a dim2_a: nat) (dims_b: list nat) (b: ma
     end
   | _ => (*b is a tensor, but not a scalar, vector or matix*)
     Error "Broadcast: Can only broadcast scalars, vectors and matrices"
+  end.
+
+(*unidirectional broadcasting for two dimensions, as needed in Gemm and defined in ONNX' semantics.
+  A b with exactly one element is a scalar whatever its dims ([], [1] or [1; 1]) and is
+  broadcast to every shape; otherwise b is broadcast by its dims.*)
+Definition broadcast_2d {T: Type} (dim1_a dim2_a: nat) (dims_b: list nat) (b: matrix T) : error_option (matrix T) :=
+  match b with
+  | [[scale]] => Success (repeat (repeat scale dim2_a) dim1_a)
+  | _ => broadcast_2d_dims dim1_a dim2_a dims_b b
   end.
 
 Close Scope nat_scope.
