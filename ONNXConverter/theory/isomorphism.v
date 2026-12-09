@@ -255,7 +255,7 @@ Lemma convert_node_returns_relu_or_gemm:
   convert_NodeProto_to_NNPremodel n = Success nnseq ->
   (exists inp out, nnseq = NNPremodel_ReLu inp out) \/
   (exists inp out w b a1 a2, nnseq = NNPremodel_Linear inp out w b a1 a2).
-Proof. intros. unfold convert_NodeProto_to_NNPremodel in H. destruct n. destruct o0.
+Proof. intros. unfold convert_NodeProto_to_NNPremodel in H. destruct n. destruct NodeProto_op_type.
 - destruct (get_op_type s).
   + left. apply convert_relu_returns_relu in H. apply H.
   + right. apply convert_gemm_returns_gemm in H. apply H.
@@ -268,22 +268,22 @@ Lemma convert_valueInfo_returns_output:
   convert_ValueInfoProto_to_NNPremodel_Output (ValueInfoProto_constructor (Some name) type doc meta) = Success nnseq ->
   exists dim, nnseq = NNPremodel_Output name dim.
 Proof. intros. unfold convert_ValueInfoProto_to_NNPremodel_Output in H.
-  destruct type. destruct t. destruct o. destruct v.
-  destruct o0. destruct t. destruct o. destruct o0. destruct t.
+  destruct type. destruct t. destruct TypeProto_value_TypeProto. destruct v.
+  destruct TypeProto_denotation. destruct t. destruct Tensor_TypeProto_elem_type. destruct Tensor_TypeProto_shape. destruct t.
   destruct (list_error_option_to_error_option_list
-        (map Dimension_TensorShapeProto_to_int64 l)).
-  destruct (filter not_one l0).
+        (map Dimension_TensorShapeProto_to_int64 TensorShapeProto_dim)).
+  destruct (filter not_one l).
   all: inversion H.
   all: eauto.
-  destruct l1. destruct (Z_of_int64 i0).
-  all: inversion H. eauto. destruct o0. destruct t. 
+  destruct l0. destruct (Z_of_int64 i0).
+  all: inversion H. eauto. destruct Tensor_TypeProto_shape. destruct t. 
   destruct (list_error_option_to_error_option_list
-         (map Dimension_TensorShapeProto_to_int64 l)).
-  destruct (filter not_one l0). inversion H2. eauto. destruct l1. destruct (Z_of_int64 i).
-  all: inversion H. eauto. destruct t. destruct o0. destruct t.
+         (map Dimension_TensorShapeProto_to_int64 TensorShapeProto_dim)).
+  destruct (filter not_one l). inversion H2. eauto. destruct l0. destruct (Z_of_int64 i).
+  all: inversion H. eauto. destruct t. destruct Tensor_TypeProto_shape. destruct t.
   destruct (list_error_option_to_error_option_list
-         (map Dimension_TensorShapeProto_to_int64 l)).
-  destruct (filter not_one l0). inversion H3. eauto. destruct l1. destruct (Z_of_int64 i).
+         (map Dimension_TensorShapeProto_to_int64 TensorShapeProto_dim)).
+  destruct (filter not_one l). inversion H3. eauto. destruct l0. destruct (Z_of_int64 i).
   all: inversion H. eauto.
   Qed.
 
@@ -785,18 +785,18 @@ Theorem output_link: forall
   convert_ValueInfoProto_to_NNPremodel_Output (ValueInfoProto_constructor (Some s3) o6 o5 l8) =
   Success (NNPremodel_Output s1 n1) ->
   s1 = s3.
-Proof. intros. simpl in H. destruct o6. destruct t. destruct o. destruct v. destruct t.
-  destruct o0. destruct o1. destruct t.
+Proof. intros. simpl in H. destruct o6. destruct t. destruct TypeProto_value_TypeProto. destruct v. destruct t.
+  destruct TypeProto_denotation. destruct Tensor_TypeProto_shape. destruct t.
   destruct (list_error_option_to_error_option_list
-    (map Dimension_TensorShapeProto_to_int64 l)).
-  destruct (filter not_one l0). all: inversion H.
+    (map Dimension_TensorShapeProto_to_int64 TensorShapeProto_dim)).
+  destruct (filter not_one l). all: inversion H.
   - reflexivity.
-  - destruct l1. destruct (Z_of_int64 i). all: inversion H. inversion H1. reflexivity.
-  - destruct o1. destruct t.
+  - destruct l0. destruct (Z_of_int64 i). all: inversion H. inversion H1. reflexivity.
+  - destruct Tensor_TypeProto_shape. destruct t.
     destruct (list_error_option_to_error_option_list
-         (map Dimension_TensorShapeProto_to_int64 l)).
-    destruct (filter not_one l0). inversion H1. all: try reflexivity.
-    destruct l1. destruct (Z_of_int64 i). inversion H1. inversion H1. all: try reflexivity.
+         (map Dimension_TensorShapeProto_to_int64 TensorShapeProto_dim)).
+    destruct (filter not_one l). inversion H1. all: try reflexivity.
+    destruct l0. destruct (Z_of_int64 i). inversion H1. inversion H1. all: try reflexivity.
     all: inversion H1.
   Qed.
 
@@ -832,7 +832,7 @@ Proof. intros v1 v2 n1 n2 H1 H2 ISO. destruct v1.
         +++ (*interesting: v1 and v2 are node, n1 and n2 are Linear*)
             simpl in ISO. destruct n. destruct n0. simpl.
             apply node_linear_output_link in H1. apply node_linear_input_link in H2.
-            rewrite H1 in ISO. simpl in ISO. destruct l8. destruct o0. 
+            rewrite H1 in ISO. simpl in ISO. destruct NodeProto_device_configurations0. destruct o0. 
             -- rewrite H2 in ISO. rewrite ISO. reflexivity.
             -- rewrite H2 in ISO. rewrite ISO. reflexivity.
             -- destruct o0.
@@ -841,7 +841,7 @@ Proof. intros v1 v2 n1 n2 H1 H2 ISO. destruct v1.
         +++ (*interesting: v1 and v2 are node, n1 is Linear, n2 is ReLu*)
             simpl in ISO. destruct n. destruct n0. simpl.
             apply node_linear_output_link in H1. apply node_relu_input_link in H2.
-            rewrite H1 in ISO. simpl in ISO. destruct l8. all: try inversion ISO.
+            rewrite H1 in ISO. simpl in ISO. destruct NodeProto_device_configurations0. all: try inversion ISO.
             inversion H2. rewrite H2 in ISO. rewrite <- ISO. reflexivity.
             rewrite H2 in ISO. rewrite ISO. reflexivity.
       ++ simpl in ISO. inversion ISO.
@@ -879,13 +879,13 @@ Proof. intros v1 v2 n1 n2 H1 H2 ISO. destruct v1.
         +++ (*interesting: v1 and v2 are node, n1 is ReLu, n2 is Linear*)
             simpl in ISO. destruct n. destruct n0. simpl.
             apply node_relu_output_link in H1. apply node_linear_input_link in H2.
-            rewrite H1 in ISO. simpl in ISO. destruct l8. all: try inversion ISO.
+            rewrite H1 in ISO. simpl in ISO. destruct NodeProto_device_configurations0. all: try inversion ISO.
             all: match goal with [ H2 : context [match ?x with Some _ => _ | None => _ end] |- _ ] => destruct x end.
             all: rewrite H2 in ISO. all: simpl in ISO. all: exact ISO.
         +++ (*interesting: v1 and v2 are node, n1 and n2 are ReLu*)
             simpl in ISO. destruct n. destruct n0. simpl.
             apply node_relu_output_link in H1. apply node_relu_input_link in H2.
-            rewrite H1 in ISO. simpl in ISO. destruct l8. all: try inversion ISO.
+            rewrite H1 in ISO. simpl in ISO. destruct NodeProto_device_configurations0. all: try inversion ISO.
             inversion H2. rewrite H2 in ISO. rewrite ISO. reflexivity.
             rewrite H2 in ISO. rewrite ISO. reflexivity.
       ++ simpl in ISO. inversion ISO.
