@@ -1468,6 +1468,7 @@ Qed.
 
 Lemma relu_success (t : TensorProto) : tensorProtoSized t -> isSuccess (op_relu.relu t).
 Proof.
+rewrite -relu_success_old.
 case/tensorProtoSizedP => dims dtype seg float32 int32 bytes int64 name doc raw_data ext loc double uint64 meta -> /= datatype sized sizes.
 rewrite (DataType_float datatype).
 have := dims_prod_pos sized.
@@ -1917,8 +1918,9 @@ Qed.
 
 Lemma relu_sized t t' : tensorProtoSized t -> op_relu.relu t = Success t' -> tensorProtoSized t'.
 Proof.
+move=> St /relu_relu_old; move: St.
 move=> St; case/tensorProtoSizedP: (St) => dims dt x3 fd i32 x6 i64 x8 x9 x10 x11 x12 x13 x14 x15 -> D P S;
-rewrite /op_relu.relu; cbv beta iota;
+rewrite /op_relu.relu_old; cbv beta iota;
 first [rewrite (DataType_float D) | rewrite (DataType_int32 D) | rewrite (DataType_int64 D)]; cbv iota.
 - by (have := dims_prod_pos P; rewrite -S;
       case: fd S => [|f fd] S; first by []; move=> _; cbv iota; case=> <-;
@@ -2061,6 +2063,7 @@ Qed.
 
 Lemma relu_dtype t t' : op_relu.relu t = Success t' -> tensor_dtype t' = tensor_dtype t.
 Proof.
+move/relu_relu_old.
 case: t => dims [dt|] ? ? ? ? ? ? ? ? ? ? ? ? ? //=.
 rewrite /DataType_TensorProto_of_int32.
 case: (Z_of_int32 dt) => [|p|p] //=; do ? case: p => [p|p|] //=;
@@ -2145,6 +2148,7 @@ Qed.
 
 Lemma relu_dims t t' : op_relu.relu t = Success t' -> get_dims t' = get_dims t.
 Proof.
+move/relu_relu_old.
 case: t => dims [dt|] ? ? ? ? ? ? ? ? ? ? ? ? ? //=.
 case: (Z_of_int32 dt) => [|p|p] //=; do ? case: p => [p|p|] //=;
 repeat match goal with

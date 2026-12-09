@@ -45,8 +45,9 @@ Definition relu_int64 (i: int64) : int64 :=
 Open Scope Z_scope.
 From ONNXFormalization.ONNXConverter Require Export bytes_converter.
 
-(*Computes ReLU, as definied by ONNX*)
-Definition relu (X: TensorProto) : error_option TensorProto :=
+(*Computes ReLU, as definied by ONNX. The original per-dtype version,
+  kept for comparison; the evaluator uses [relu] below.*)
+Definition relu_old (X: TensorProto) : error_option TensorProto :=
   match X with
   | TensorProto_constructor dims data_type_option _ float32 int32 _ int64 _ _ raw_data _ _ _ _ _ =>
     match data_type_option with
@@ -132,10 +133,10 @@ Open Scope form_scope.
 Definition relu_op (R : validType) (xs : 1.-tuple (tensor R)) : 1.-tuple (tensor R) :=
   let y := map_t relu_valid (thead xs) in [tuple y].
 
-Definition relu_suggested (X: TensorProto) : error_option TensorProto :=
+Definition relu (X: TensorProto) : error_option TensorProto :=
   emap (@thead 0 _) (apply_op (fun x y => Success (relu_op x y)) [tuple X]).
 
-(** * Equivalence of [relu] and [relu_suggested]
+(** * Equivalence of [relu_old] and [relu]
 
     The error messages differ, so this compares [getValue]: both succeed with
     the same tensor, or both fail. *)
@@ -160,13 +161,13 @@ now destruct (Z_of_int64 i).
 Qed.
 
 Theorem relu_equiv (X : TensorProto) :
-  getValue (relu X) = getValue (relu_suggested X).
+  getValue (relu_old X) = getValue (relu X).
 Proof.
   destruct X as [dims [t|] seg f32 i32 sd i64 nm doc raw ext loc f64 u64 meta].
   2: reflexivity.
-  unfold relu_suggested, apply_op, same_dtype, dispatch; cbn -[Z_of_int32].
+  unfold relu, apply_op, same_dtype, dispatch; cbn -[Z_of_int32].
   rewrite Z.eqb_refl; cbn -[Z_of_int32].
-  unfold relu.
+  unfold relu_old.
   generalize (Z_of_int32 t) as z; intro z.
   destruct z as [|p|p]; try reflexivity.
   repeat (destruct p as [p|p|]; try reflexivity).
@@ -178,4 +179,18 @@ Proof.
        rewrite ?(map_ext _ _ relu_float32_valid), ?(map_ext _ _ relu_int32_valid),
                ?(map_ext _ _ relu_int64_valid), ?relu_float32_valid, ?relu_int32_valid,
                ?relu_int64_valid; reflexivity.
+Qed.
+
+(** Both succeed with the same tensor. *)
+Lemma relu_relu_old (X t : TensorProto) : relu X = Success t <-> relu_old X = Success t.
+Proof.
+  pose proof (relu_equiv X) as E.
+  destruct (relu_old X), (relu X); cbn in E; try discriminate;
+    try (injection E as ->); split; congruence.
+Qed.
+
+Lemma relu_success_old (X : TensorProto) : isSuccess (relu_old X) = isSuccess (relu X).
+Proof.
+  pose proof (relu_equiv X) as E.
+  destruct (relu_old X), (relu X); cbn in *; try discriminate; reflexivity.
 Qed.
