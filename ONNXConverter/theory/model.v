@@ -22,7 +22,7 @@ Inductive Version :=
 | IR_VERSION
 .
 
-Record IntIntListEntryProto := 
+Inductive IntIntListEntryProto := 
 IntIntListEntryProto_constructor {
 IntIntListEntryProto_key : option int64;
 IntIntListEntryProto_value : list int64;
@@ -33,26 +33,26 @@ Inductive dim_SimpleShardedDimProto :=
 | dim_param_dim_SimpleShardedDimProto: string -> dim_SimpleShardedDimProto
 .
 
-Record SimpleShardedDimProto := 
+Inductive SimpleShardedDimProto := 
 SimpleShardedDimProto_constructor {
 SimpleShardedDimProto_dim_SimpleShardedDimProto : option dim_SimpleShardedDimProto;
 SimpleShardedDimProto_num_shards : option int64;
 }.
 
-Record DeviceConfigurationProto := 
+Inductive DeviceConfigurationProto := 
 DeviceConfigurationProto_constructor {
 DeviceConfigurationProto_name : option string;
 DeviceConfigurationProto_num_devices : option int32;
 DeviceConfigurationProto_device : list string;
 }.
 
-Record StringStringEntryProto := 
+Inductive StringStringEntryProto := 
 StringStringEntryProto_constructor {
 StringStringEntryProto_key : option string;
 StringStringEntryProto_value : option string;
 }.
 
-Record TensorAnnotation := 
+Inductive TensorAnnotation := 
 TensorAnnotation_constructor {
 TensorAnnotation_tensor_name : option string;
 TensorAnnotation_quant_parameter_tensor_names : list StringStringEntryProto;
@@ -85,7 +85,7 @@ Inductive DataType_TensorProto :=
 | FLOAT4E2M1_TensorProto
 .
 
-Record Segment_TensorProto := 
+Inductive Segment_TensorProto := 
 Segment_TensorProto_constructor {
 Segment_TensorProto_begin : option int64;
 Segment_TensorProto_end : option int64;
@@ -96,7 +96,7 @@ Inductive DataLocation_TensorProto :=
 | EXTERNAL_TensorProto
 .
 
-Record TensorProto := 
+Inductive TensorProto := 
 TensorProto_constructor {
 TensorProto_dims : list int64;
 TensorProto_data_type : option int32;
@@ -115,7 +115,7 @@ TensorProto_uint64_data : list uint64;
 TensorProto_metadata_props : list StringStringEntryProto;
 }.
 
-Record SparseTensorProto := 
+Inductive SparseTensorProto := 
 SparseTensorProto_constructor {
 SparseTensorProto_values : option TensorProto;
 SparseTensorProto_indices : option TensorProto;
@@ -127,40 +127,40 @@ Inductive value_Dimension_TensorShapeProto :=
 | dim_param_value_Dimension_TensorShapeProto: string -> value_Dimension_TensorShapeProto
 .
 
-Record Dimension_TensorShapeProto := 
+Inductive Dimension_TensorShapeProto := 
 Dimension_TensorShapeProto_constructor {
 Dimension_TensorShapeProto_value_Dimension_TensorShapeProto : option value_Dimension_TensorShapeProto;
 Dimension_TensorShapeProto_denotation : option string;
 }.
 
-Record TensorShapeProto := 
+Inductive TensorShapeProto := 
 TensorShapeProto_constructor {
 TensorShapeProto_dim : list Dimension_TensorShapeProto;
 }.
 
-Record Tensor_TypeProto := 
+Inductive Tensor_TypeProto := 
 Tensor_TypeProto_constructor {
 Tensor_TypeProto_elem_type : option int32;
 Tensor_TypeProto_shape : option TensorShapeProto;
 }.
 
-Record Sequence_TypeProto := 
+Inductive Sequence_TypeProto := 
 Sequence_TypeProto_constructor {
 Sequence_TypeProto_elem_type : option string;
 }.
 
-Record Map_TypeProto := 
+Inductive Map_TypeProto := 
 Map_TypeProto_constructor {
 Map_TypeProto_key_type : option int32;
 Map_TypeProto_value_type : option string;
 }.
 
-Record Optional_TypeProto := 
+Inductive Optional_TypeProto := 
 Optional_TypeProto_constructor {
 Optional_TypeProto_elem_type : option string;
 }.
 
-Record SparseTensor_TypeProto := 
+Inductive SparseTensor_TypeProto := 
 SparseTensor_TypeProto_constructor {
 SparseTensor_TypeProto_elem_type : option int32;
 SparseTensor_TypeProto_shape : option TensorShapeProto;
@@ -174,13 +174,13 @@ Inductive value_TypeProto :=
 | sparse_tensor_type_value_TypeProto: SparseTensor_TypeProto -> value_TypeProto
 .
 
-Record TypeProto := 
+Inductive TypeProto := 
 TypeProto_constructor {
 TypeProto_value_TypeProto : option value_TypeProto;
 TypeProto_denotation : option string;
 }.
 
-Record OperatorSetIdProto := 
+Inductive OperatorSetIdProto := 
 OperatorSetIdProto_constructor {
 OperatorSetIdProto_domain : option string;
 OperatorSetIdProto_version : option int64;
@@ -209,7 +209,7 @@ Inductive AttributeType_AttributeProto :=
 | TYPE_PROTOS_AttributeProto
 .
 
-Record AttributeProto := 
+Inductive AttributeProto := 
 AttributeProto_constructor {
 AttributeProto_name : option string;
 AttributeProto_ref_attr_name : option string;
@@ -229,7 +229,7 @@ AttributeProto_sparse_tensors : list SparseTensorProto;
 AttributeProto_type_protos : list TypeProto;
 }.
 
-Record ValueInfoProto := 
+Inductive ValueInfoProto := 
 ValueInfoProto_constructor {
 ValueInfoProto_name : option string;
 ValueInfoProto_type : option TypeProto;
@@ -237,13 +237,13 @@ ValueInfoProto_doc_string : option string;
 ValueInfoProto_metadata_props : list StringStringEntryProto;
 }.
 
-Record ShardedDimProto := 
+Inductive ShardedDimProto := 
 ShardedDimProto_constructor {
 ShardedDimProto_axis : option int64;
 ShardedDimProto_simple_sharding : list SimpleShardedDimProto;
 }.
 
-Record ShardingSpecProto := 
+Inductive ShardingSpecProto := 
 ShardingSpecProto_constructor {
 ShardingSpecProto_tensor_name : option string;
 ShardingSpecProto_device : list int64;
@@ -251,14 +251,14 @@ ShardingSpecProto_index_to_device_group_map : list IntIntListEntryProto;
 ShardingSpecProto_sharded_dim : list ShardedDimProto;
 }.
 
-Record NodeDeviceConfigurationProto := 
+Inductive NodeDeviceConfigurationProto := 
 NodeDeviceConfigurationProto_constructor {
 NodeDeviceConfigurationProto_configuration_id : option string;
 NodeDeviceConfigurationProto_sharding_spec : list ShardingSpecProto;
 NodeDeviceConfigurationProto_pipeline_stage : option int32;
 }.
 
-Record NodeProto := 
+Inductive NodeProto := 
 NodeProto_constructor {
 NodeProto_input : list string;
 NodeProto_output : list string;
@@ -272,7 +272,7 @@ NodeProto_metadata_props : list StringStringEntryProto;
 NodeProto_device_configurations : list NodeDeviceConfigurationProto;
 }.
 
-Record GraphProto := 
+Inductive GraphProto := 
 GraphProto_constructor {
 GraphProto_node : list NodeProto;
 GraphProto_name : option string;
@@ -286,7 +286,7 @@ GraphProto_quantization_annotation : list TensorAnnotation;
 GraphProto_metadata_props : list StringStringEntryProto;
 }.
 
-Record FunctionProto := 
+Inductive FunctionProto := 
 FunctionProto_constructor {
 FunctionProto_name : option string;
 FunctionProto_input : list string;
@@ -302,7 +302,7 @@ FunctionProto_value_info : list ValueInfoProto;
 FunctionProto_metadata_props : list StringStringEntryProto;
 }.
 
-Record TrainingInfoProto := 
+Inductive TrainingInfoProto := 
 TrainingInfoProto_constructor {
 TrainingInfoProto_initialization : option GraphProto;
 TrainingInfoProto_algorithm : option GraphProto;
@@ -310,7 +310,7 @@ TrainingInfoProto_initialization_binding : list StringStringEntryProto;
 TrainingInfoProto_update_binding : list StringStringEntryProto;
 }.
 
-Record ModelProto := 
+Inductive ModelProto := 
 ModelProto_constructor {
 ModelProto_ir_version : option int64;
 ModelProto_opset_import : list OperatorSetIdProto;
