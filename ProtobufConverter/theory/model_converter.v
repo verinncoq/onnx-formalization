@@ -66,7 +66,7 @@ Fixpoint convert_structure (structure: Structure) : string :=
       add_linefeed (fold_left append (map convert_structure before) "") ++
         (* "Inductive " ++ name ++ add_linefeed " :=" ++ (add_linefeed ("| " ++ name ++ "_constructor: ")) ++ *)
 
-        "Record " ++ name ++ add_linefeed " := " ++ (add_linefeed (name ++ "_constructor {")) ++
+        "Inductive " ++ name ++ add_linefeed " := " ++ (add_linefeed (name ++ "_constructor {")) ++
       fold_left append (map add_linefeed (map (convert_field name) after)) "" ++
       add_linefeed "}."
   end.
