@@ -96,13 +96,13 @@ this. NodeOutput should be an inductive type that points to constructors **)
 Definition is_iso (y1 y2 : NetworkType Elem) (m1 : well_formed_model y1)
 (H : NetworkShapesMatch y1 y2) (m2 : well_formed_model y2) : bool :=
 match m1, m2 with
-| exist (ModelProto_constructor _ _ _ _ _ _ _ x _ _ _ _) _,
-  exist (ModelProto_constructor _ _ _ _ _ _ _ x' _ _ _ _) _ =>
+| exist (ModelProto.constructor _ _ _ _ _ _ _ x _ _ _ _) _,
+  exist (ModelProto.constructor _ _ _ _ _ _ _ x' _ _ _ _) _ =>
     match x, x' with
     | Some y, Some y' =>
         match y, y' with
-        | GraphProto_constructor n _ _ _ _ _ _ _ _ _,
-          GraphProto_constructor n' _ _ _ _ _ _ _ _ _ => n == n'
+        | GraphProto.constructor n _ _ _ _ _ _ _ _ _,
+          GraphProto.constructor n' _ _ _ _ _ _ _ _ _ => n == n'
         end
     | _, _ => false
     end

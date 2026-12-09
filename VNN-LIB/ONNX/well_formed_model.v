@@ -26,24 +26,24 @@ Definition Elem : eqType := { x in supported_types }.
 
 Definition value_info_name (v : ValueInfoProto) : string :=
   match v with
-  | ValueInfoProto_constructor (Some nm) _ _ _ => nm
-  | ValueInfoProto_constructor None _ _ _ => ""%string
+  | ValueInfoProto.constructor (Some nm) _ _ _ => nm
+  | ValueInfoProto.constructor None _ _ _ => ""%string
   end.
 
 Definition graph_of (m : ModelProto) : option GraphProto :=
   match m with
-  | ModelProto_constructor _ _ _ _ _ _ _ g _ _ _ _ => g
+  | ModelProto.constructor _ _ _ _ _ _ _ g _ _ _ _ => g
   end.
 
 Definition graph_inputs (m : ModelProto) : list ValueInfoProto :=
   match graph_of m with
-  | Some (GraphProto_constructor _ _ _ _ _ values _ _ _ _) => values
+  | Some (GraphProto.constructor _ _ _ _ _ values _ _ _ _) => values
   | _ => nil
   end.
 
 Definition graph_outputs (m : ModelProto) : list ValueInfoProto :=
   match graph_of m with
-  | Some (GraphProto_constructor _ _ _ _ _ _ outp _ _ _) => outp
+  | Some (GraphProto.constructor _ _ _ _ _ _ outp _ _ _) => outp
   | None => nil
   end.
 
@@ -78,11 +78,11 @@ Definition DataType_TensorProto_of_int32 (i : int32) : option DataType_TensorPro
 
 Definition value_tensor_type (v : ValueInfoProto) : option DataType_TensorProto :=
 match v with
-| ValueInfoProto_constructor _ typeP _ _ =>
+| ValueInfoProto.constructor _ typeP _ _ =>
     match typeP with
-    | Some (TypeProto_constructor (Some (tensor_type_value_TypeProto t)) _) =>
+    | Some (TypeProto.constructor (Some (value_TypeProto.tensor_type t)) _) =>
         match t with
-        | Tensor_TypeProto_constructor type _ =>  obind DataType_TensorProto_of_int32 type
+        | Tensor_TypeProto.constructor type _ =>  obind DataType_TensorProto_of_int32 type
         end
     | _ => None
     end
@@ -90,11 +90,11 @@ end.
 
 (** The concrete dims a value declares, provided every dimension is a dim_value. *)
 Definition value_dims (v : ValueInfoProto) : option (seq int64) :=
-  let: ValueInfoProto_constructor _ ty _ _ := v in
-  if ty is Some (TypeProto_constructor (Some (tensor_type_value_TypeProto
-       (Tensor_TypeProto_constructor _ (Some (TensorShapeProto_constructor ds))))) _) then
-    let dv d := if d is Dimension_TensorShapeProto_constructor
-                          (Some (dim_value_value_Dimension_TensorShapeProto i)) _
+  let: ValueInfoProto.constructor _ ty _ _ := v in
+  if ty is Some (TypeProto.constructor (Some (value_TypeProto.tensor_type
+       (Tensor_TypeProto.constructor _ (Some (TensorShapeProto.constructor ds))))) _) then
+    let dv d := if d is Dimension_TensorShapeProto.constructor
+                          (Some (value_Dimension_TensorShapeProto.dim_value i)) _
                 then Some i else None in
     if all (fun d => isSome (dv d)) ds then Some (pmap dv ds) else None
   else None.
@@ -124,7 +124,7 @@ by case: (escapeSequenceExtractor.list_error_option_to_error_option_list (ListDe
 Qed.
 
 Definition not_self_ref (items : seq vertex) (n : NodeProto) : bool :=
-  let : NodeProto_constructor inp _ _ _ _ _ _ _ _ _ := n in
+  let : NodeProto.constructor inp _ _ _ _ _ _ _ _ _ := n in
   let helper := fun x => if x is [:: y] then y != node n else false in
   all helper (map (find_vertex items) inp).
 
@@ -160,16 +160,16 @@ by rewrite rev_cons cats1.
 Qed.
 
 Definition node_inputs (n : NodeProto) : seq string :=
-  let: NodeProto_constructor ins _ _ _ _ _ _ _ _ _ := n in ins.
+  let: NodeProto.constructor ins _ _ _ _ _ _ _ _ _ := n in ins.
 
 Definition node_outputs (n : NodeProto) : seq string :=
-  let: NodeProto_constructor _ outs _ _ _ _ _ _ _ _ := n in outs.
+  let: NodeProto.constructor _ outs _ _ _ _ _ _ _ _ := n in outs.
 
 Definition value_name (v : ValueInfoProto) : option string :=
-  let: ValueInfoProto_constructor n _ _ _ := v in n.
+  let: ValueInfoProto.constructor n _ _ _ := v in n.
 
 Definition tensor_name (t : TensorProto) : option string :=
-  let: TensorProto_constructor _ _ _ _ _ _ _ n _ _ _ _ _ _ _ := t in n.
+  let: TensorProto.constructor _ _ _ _ _ _ _ n _ _ _ _ _ _ _ := t in n.
 
 (** [defined] holds every name produced so far.  Each node may only read
     names that are already defined and must define fresh ones. *)
@@ -193,7 +193,7 @@ Definition graph_items (nodes : seq NodeProto) (inputs : seq ValueInfoProto)
 
 (** The operation and number of inputs are supported. *)
 Definition valid_op (n : NodeProto) : bool :=
-  if n is NodeProto_constructor ins _ _ (Some s) _ _ _ _ _ _ then
+  if n is NodeProto.constructor ins _ _ (Some s) _ _ _ _ _ _ then
     if (s =? """Gemm""")%string then (size ins == 2%N) || (size ins == 3%N)
     else if (s =? """Relu""")%string then size ins == 1%N
     else false
@@ -302,18 +302,18 @@ Qed.
 
 Variant valid_op_spec (items : seq vertex) (n : NodeProto) : Prop :=
   | VGemm2 i1 i2 v1 v2 outs a b c d e f g of
-      n = NodeProto_constructor [:: i1; i2] outs a (Some """Gemm""") b c d e f g &
+      n = NodeProto.constructor [:: i1; i2] outs a (Some """Gemm""") b c d e f g &
       find_vertex items i1 = [:: v1] &
       find_vertex items i2 = [:: v2] &
       not_self_ref items n
   | VGemm3 i1 i2 i3 v1 v2 v3 outs a b c d e f g of
-      n = NodeProto_constructor [:: i1; i2; i3] outs a (Some """Gemm""") b c d e f g &
+      n = NodeProto.constructor [:: i1; i2; i3] outs a (Some """Gemm""") b c d e f g &
       find_vertex items i1 = [:: v1] &
       find_vertex items i2 = [:: v2] &
       find_vertex items i3 = [:: v3] &
       not_self_ref items n
   | VRelu i v outs a b c d e f g of
-      n = NodeProto_constructor [:: i] outs a (Some """Relu""") b c d e f g &
+      n = NodeProto.constructor [:: i] outs a (Some """Relu""") b c d e f g &
       find_vertex items i = [:: v] &
       not_self_ref items n.
 
@@ -520,13 +520,13 @@ Qed.
 (* does p's actual dims list match the declared shape d? *)
 Definition dims_match (p : TensorProto) (d : {k : nat & {posnum nat} ^ k}) : bool :=
   match p, d with
-  | TensorProto_constructor dims _ _ _ _ _ _ _ _ _ _ _ _ _ _, existT _ shape =>
+  | TensorProto.constructor dims _ _ _ _ _ _ _ _ _ _ _ _ _ _, existT _ shape =>
       map int64_to_dim dims == map (fun q : {posnum nat} => q%:num) (tval shape)
   end.
 
 Definition Tensor_has_type (t : TensorProto) (x : DataType_TensorProto) : bool :=
 match t with
-| TensorProto_constructor _ (Some data_type) _ _ _ _ _ _ _ _ _ _ _ _ _ =>
+| TensorProto.constructor _ (Some data_type) _ _ _ _ _ _ _ _ _ _ _ _ _ =>
     match (DataType_TensorProto_of_int32 data_type) with
     | Some y => x == y
     | _ => false
@@ -550,7 +550,7 @@ exact: IHxs.
 Qed.
 
 Definition tensorProtoSized (t : TensorProto) : bool :=
-  let: TensorProto_constructor dims data_type _ fd i32 _ i64 _ _ _ _ _ _ _ _ := t in
+  let: TensorProto.constructor dims data_type _ fd i32 _ i64 _ _ _ _ _ _ _ _ := t in
   (all (fun x => 0 < int64_to_dim x)%nat dims) &&
   if data_type is Some dt then
     match DataType_TensorProto_of_int32 dt with
@@ -563,17 +563,17 @@ Definition tensorProtoSized (t : TensorProto) : bool :=
 
 Variant tensorProtoSized_spec (t : TensorProto) : Prop :=
   | TFloat dims dt x3 fd i32 x6 i64 x8 x9 x10 x11 x12 x13 x14 x15 of
-      t = TensorProto_constructor dims (Some dt) x3 fd i32 x6 i64 x8 x9 x10 x11 x12 x13 x14 x15 &
+      t = TensorProto.constructor dims (Some dt) x3 fd i32 x6 i64 x8 x9 x10 x11 x12 x13 x14 x15 &
       DataType_TensorProto_of_int32 dt = Some FLOAT_TensorProto &
       all (fun x => 0 < int64_to_dim x)%nat dims &
       size fd = dims_prod dims
   | TInt32 dims dt x3 fd i32 x6 i64 x8 x9 x10 x11 x12 x13 x14 x15 of
-      t = TensorProto_constructor dims (Some dt) x3 fd i32 x6 i64 x8 x9 x10 x11 x12 x13 x14 x15 &
+      t = TensorProto.constructor dims (Some dt) x3 fd i32 x6 i64 x8 x9 x10 x11 x12 x13 x14 x15 &
       DataType_TensorProto_of_int32 dt = Some INT32_TensorProto &
       all (fun x => 0 < int64_to_dim x)%nat dims &
       size i32 = dims_prod dims
   | TInt64 dims dt x3 fd i32 x6 i64 x8 x9 x10 x11 x12 x13 x14 x15 of
-      t = TensorProto_constructor dims (Some dt) x3 fd i32 x6 i64 x8 x9 x10 x11 x12 x13 x14 x15 &
+      t = TensorProto.constructor dims (Some dt) x3 fd i32 x6 i64 x8 x9 x10 x11 x12 x13 x14 x15 &
       DataType_TensorProto_of_int32 dt = Some INT64_TensorProto &
       all (fun x => 0 < int64_to_dim x)%nat dims &
       size i64 = dims_prod dims.
@@ -589,7 +589,7 @@ Qed.
 
 Definition tensorNamed (t : TensorProto) : bool :=
   match t with
-  | TensorProto_constructor _ _ _ _ _ _ _ s _ _ _ _ _ _ _ => s
+  | TensorProto.constructor _ _ _ _ _ _ _ s _ _ _ _ _ _ _ => s
   end.
 
 Definition sized_tensor : eqType :=
@@ -600,7 +600,7 @@ Definition well_formed_tensor (t : TensorType Elem) : eqType :=
                        && Tensor_has_type (val p) (tag (tensorTypes _ t))}.
 
 Definition tensor_dtype (t : TensorProto) : option DataType_TensorProto :=
-  let: TensorProto_constructor _ ty _ _ _ _ _ _ _ _ _ _ _ _ _ := t in
+  let: TensorProto.constructor _ ty _ _ _ _ _ _ _ _ _ _ _ _ _ := t in
   if ty is Some ty then DataType_TensorProto_of_int32 ty else None.
 
 Definition tensors_match (ts : seq TensorProto) : bool :=
@@ -683,7 +683,7 @@ Qed.
 
 Definition get_dims (t : TensorProto) : list int64 :=
   match t with
-  | TensorProto_constructor x _ _ _ _ _ _ _ _ _ _ _ _ _ _ => x
+  | TensorProto.constructor x _ _ _ _ _ _ _ _ _ _ _ _ _ _ => x
   end.
 
 Definition broadcastable_vector {T} (dim1_a dim2_a : nat) (b : matrix T) : bool :=
@@ -1485,7 +1485,7 @@ by case: int64 sizes.
 Qed.
 
 Definition get_attributes (n : NodeProto) : seq AttributeProto :=
-  let : NodeProto_constructor _ _ _ _ _ _ a _ _ _ := n in a.
+  let : NodeProto.constructor _ _ _ _ _ _ a _ _ _ := n in a.
 
 Lemma rem_cat (n : NodeProto) (nodes : seq NodeProto)
                   (inputs : seq ValueInfoProto)
@@ -2428,7 +2428,7 @@ Definition gemm_out_dims (attrs : seq AttributeProto) (da db : seq nat)
 (** The dims a node's outputs have, from the dims of its input names. *)
 Definition node_out_dims (shn : string -> option (seq nat)) (n : NodeProto)
   : option (seq nat) :=
-  if n is NodeProto_constructor ins _ _ (Some s) _ _ attrs _ _ _ then
+  if n is NodeProto.constructor ins _ _ (Some s) _ _ attrs _ _ _ then
     if (s =? """Gemm""")%string then
       match ins with
       | [:: a; b] =>
@@ -2488,7 +2488,7 @@ case: dc => [dc|] /=.
 Qed.
 
 Lemma node_dims_ok_relu shn a outs nm dom ov attrs doc meta x :
-  node_dims_ok shn (NodeProto_constructor [:: a] outs nm (Some """Relu""") dom ov attrs doc meta x) ->
+  node_dims_ok shn (NodeProto.constructor [:: a] outs nm (Some """Relu""") dom ov attrs doc meta x) ->
   shn (seq.head ""%string outs) = shn a.
 Proof.
 rewrite /node_dims_ok /node_out_dims /=; case: (shn a) => [da|] //=.
@@ -2498,7 +2498,7 @@ Qed.
 (** The dims a well typed Gemm node reads and declares.  Stated in [Type] so
     that a semantics, which builds a term, can take them apart. *)
 Lemma node_dims_ok_gemm2 shn a b outs nm dom ov attrs doc meta x :
-  node_dims_ok shn (NodeProto_constructor [:: a; b] outs nm (Some """Gemm""") dom ov attrs doc meta x) ->
+  node_dims_ok shn (NodeProto.constructor [:: a; b] outs nm (Some """Gemm""") dom ov attrs doc meta x) ->
   {da & {db & {ds & [/\ shn a = Some da, shn b = Some db,
                           gemm_out_dims attrs da db None = Some ds &
                           shn (seq.head ""%string outs) = Some ds]}}}.
@@ -2511,7 +2511,7 @@ by exists da, db, ds.
 Qed.
 
 Lemma node_dims_ok_gemm3 shn a b c outs nm dom ov attrs doc meta x :
-  node_dims_ok shn (NodeProto_constructor [:: a; b; c] outs nm (Some """Gemm""") dom ov attrs doc meta x) ->
+  node_dims_ok shn (NodeProto.constructor [:: a; b; c] outs nm (Some """Gemm""") dom ov attrs doc meta x) ->
   {da & {db & {dc & {ds & [/\ shn a = Some da, shn b = Some db, shn c = Some dc,
                                gemm_out_dims attrs da db (Some dc) = Some ds &
                                shn (seq.head ""%string outs) = Some ds]}}}}.
@@ -2713,11 +2713,11 @@ Lemma eval_exact_dims d xs items (vs : seq vertex) (sh : vertex -> seq nat) v t 
      find_vertex items nm = [:: w] -> sh (output o) = sh w) ->
   (** Relu keeps the dims of its input *)
   (forall outs nm dom ov attrs doc meta x a w,
-     let n := NodeProto_constructor [:: a] outs nm (Some """Relu""") dom ov attrs doc meta x in
+     let n := NodeProto.constructor [:: a] outs nm (Some """Relu""") dom ov attrs doc meta x in
      node n \in vs -> find_vertex items a = [:: w] -> sh (node n) = sh w) ->
   (** Gemm has dims [rows of A'; columns of B'] *)
   (forall ins outs nm dom ov attrs doc meta x a b c wa wb,
-     let n := NodeProto_constructor ins outs nm (Some """Gemm""") dom ov attrs doc meta x in
+     let n := NodeProto.constructor ins outs nm (Some """Gemm""") dom ov attrs doc meta x in
      node n \in vs -> ins = [:: a; b] \/ ins = [:: a; b; c] ->
      find_vertex items a = [:: wa] -> find_vertex items b = [:: wb] ->
      sh (node n) =
@@ -2900,7 +2900,7 @@ Definition bidx (x k : nat) : 'I_(dimc x) :=
 
 Definition valid_opset (opset : OperatorSetIdProto) : bool :=
 match opset with
-| OperatorSetIdProto_constructor _ (Some ops) => int64_eq ops (int64_of_Z 23)
+| OperatorSetIdProto.constructor _ (Some ops) => int64_eq ops (int64_of_Z 23)
 | _ => false
 end.
 
@@ -2916,9 +2916,9 @@ end.
     no declaration.  The matrix view of Gemm is a requirement of that
     consumer alone, inside [node_out_dims]; Relu accepts any rank. *)
 Definition model_well_formed (m : ModelProto) : bool :=
-  if m is ModelProto_constructor _ [:: opset] _ _ _ _ _ (Some graph) _ _ _ _ then
+  if m is ModelProto.constructor _ [:: opset] _ _ _ _ _ (Some graph) _ _ _ _ then
     valid_opset opset &&
-  let : GraphProto_constructor nodes _ initialisers _ _ inputs outputs _ _ _ := graph in
+  let : GraphProto.constructor nodes _ initialisers _ _ inputs outputs _ _ _ := graph in
   let items := graph_items nodes inputs initialisers in
   let dt := if outputs is o :: _ then value_tensor_type o else None in
   let shn := infer_dims nodes inputs initialisers in

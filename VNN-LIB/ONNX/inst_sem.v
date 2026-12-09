@@ -47,7 +47,7 @@ Lemma well_formed_tensor_size {k : nat} (u : {posnum nat} ^ k) (x : DataType_Ten
   (tp : TensorProto) :
   dims_match tp (existT _ k u) && Tensor_has_type tp x -> tensorProtoSized tp ->
   \prod_(i < k) (u i)%:num =
-    let: TensorProto_constructor _ _ _ fd i32 _ i64 _ _ _ _ _ _ _ _ := tp in
+    let: TensorProto.constructor _ _ _ fd i32 _ i64 _ _ _ _ _ _ _ _ := tp in
     match x with
     | FLOAT_TensorProto => size fd
     | INT32_TensorProto => size i32
@@ -74,15 +74,15 @@ Definition tensorProto_tensor {k : nat} (dims : {posnum nat} ^ k)
     dims_match tp0 (existT _ k dims) && Tensor_has_type tp0 x -> tensorProtoSized tp0 ->
     'nT[denote (exist _ x Hx)]_(dims)
   with
-  | TensorProto_constructor tdims dt seg fd i32 sd i64 tn ds rd ed dl dd u64 mp =>
+  | TensorProto.constructor tdims dt seg fd i32 sd i64 tn ds rd ed dl dd u64 mp =>
     fun Hw Hs =>
     let E x0 := well_formed_tensor_size dims x0
-                  (TensorProto_constructor tdims dt seg fd i32 sd i64 tn ds rd ed dl dd u64 mp) in
+                  (TensorProto.constructor tdims dt seg fd i32 sd i64 tn ds rd ed dl dd u64 mp) in
     match x as x0 return
       forall Hx0 : x0 \in supported_types,
-      dims_match (TensorProto_constructor tdims dt seg fd i32 sd i64 tn ds rd ed dl dd u64 mp)
+      dims_match (TensorProto.constructor tdims dt seg fd i32 sd i64 tn ds rd ed dl dd u64 mp)
                  (existT _ k dims)
-      && Tensor_has_type (TensorProto_constructor tdims dt seg fd i32 sd i64 tn ds rd ed dl dd u64 mp) x0 ->
+      && Tensor_has_type (TensorProto.constructor tdims dt seg fd i32 sd i64 tn ds rd ed dl dd u64 mp) x0 ->
       'nT[denote (exist _ x0 Hx0)]_(dims)
     with
     | FLOAT_TensorProto => fun _ Hw => tensor_of_seq dims fd (E FLOAT_TensorProto Hw Hs)
@@ -142,29 +142,29 @@ Open Scope fmap_scope.
 
 Definition node_has_name (n : NodeProto) : bool :=
 match n with
-| NodeProto_constructor _ _ m _ _ _ _ _ _ _ => isSome m
+| NodeProto.constructor _ _ m _ _ _ _ _ _ _ => isSome m
 end.
 
 Definition node_name (n : NodeProto) (Hn : node_has_name n) : string :=
 match n as n0 return node_has_name n0 -> string with
-| NodeProto_constructor _ _ (Some m) _ _ _ _ _ _ _ => fun _ => m
+| NodeProto.constructor _ _ (Some m) _ _ _ _ _ _ _ => fun _ => m
 | _ => fun Hn => False_rect _ (notF Hn)
 end Hn.
 
 Definition init_name (t : TensorProto) (Ht : tensorNamed t) : string :=
 match t as t0 return tensorNamed t0 -> string with
-| TensorProto_constructor _ _ _ _ _ _ _ (Some s) _ _ _ _ _ _ _ => fun _ => s
+| TensorProto.constructor _ _ _ _ _ _ _ (Some s) _ _ _ _ _ _ _ => fun _ => s
 | _ => fun Ht => False_rect _ (notF Ht)
 end Ht.
 
 Definition value_named (v : ValueInfoProto) : bool :=
   match v with
-  | ValueInfoProto_constructor n _ _ _ => n
+  | ValueInfoProto.constructor n _ _ _ => n
   end.
 
 Definition input_name (v : ValueInfoProto) (Hv : value_named v) : string :=
 match v as v0 return value_named v0 -> string with
-| ValueInfoProto_constructor (Some s) _ _ _ => fun _ => s
+| ValueInfoProto.constructor (Some s) _ _ _ => fun _ => s
 | _ => fun Hv => False_rect _ (notF Hv)
 end Hv.
 
@@ -174,7 +174,7 @@ Definition T R := {k : nat & {us : {posnum nat} ^ k & 'nT[R]_(us)}}.
 
 Definition get_Dimension_TensorShapeProto (d : Dimension_TensorShapeProto) : option int64 :=
 match d with
-| Dimension_TensorShapeProto_constructor (Some (dim_value_value_Dimension_TensorShapeProto x)) _ => Some x
+| Dimension_TensorShapeProto.constructor (Some (value_Dimension_TensorShapeProto.dim_value x)) _ => Some x
 | _ => None
 end.
 
@@ -626,10 +626,10 @@ Arguments gemm_bcast {a b c attribs}.
 (** The facts above for the values of the inputs of n in gamma. **)
 Definition node_values_ok (gamma : {fmap string -> {x : Elem & T (denote x)}}) (n : NodeProto) : Prop :=
   match n with
-  | NodeProto_constructor [:: A; B] _ _ _ _ _ attribs _ _ _ =>
+  | NodeProto.constructor [:: A; B] _ _ _ _ _ attribs _ _ _ =>
       forall (HA : A \in domf gamma) (HB : B \in domf gamma),
         gemm_values_ok gamma.[HA] gamma.[HB] None attribs
-  | NodeProto_constructor [:: A; B; C] _ _ _ _ _ attribs _ _ _ =>
+  | NodeProto.constructor [:: A; B; C] _ _ _ _ _ attribs _ _ _ =>
       forall (HA : A \in domf gamma) (HB : B \in domf gamma) (HC : C \in domf gamma),
         gemm_values_ok gamma.[HA] gamma.[HB] (Some gamma.[HC]) attribs
   | _ => True
@@ -644,7 +644,7 @@ Definition interp_node (gamma : {fmap string -> {x : Elem & T (denote x)}}) (n :
 match n as n0 return
   valid_op n0 -> all (fun i => i \in domf gamma) (node_inputs n0) -> node_values_ok gamma n0 -> {fmap string -> {x : Elem & T (denote x)}}
 with
-| NodeProto_constructor inps outs nm (Some op) dom ov attribs doc meta dev => fun Hv Hin Hok =>
+| NodeProto.constructor inps outs nm (Some op) dom ov attribs doc meta dev => fun Hv Hin Hok =>
     match (op =? """Gemm""")%string as g return
       (if g then (size inps == 2%nat) || (size inps == 3%nat)
        else if (op =? """Relu""")%string then size inps == 1%nat else false) -> {fmap string -> {x : Elem & T (denote x)}}
@@ -652,7 +652,7 @@ with
     | true => fun Hv =>
       match inps as l return
         (size l == 2%nat) || (size l == 3%nat) -> all (fun i => i \in domf gamma) l ->
-        node_values_ok gamma (NodeProto_constructor l outs nm (Some op) dom ov attribs doc meta dev) ->
+        node_values_ok gamma (NodeProto.constructor l outs nm (Some op) dom ov attribs doc meta dev) ->
         {fmap string -> {x : Elem & T (denote x)}}
       with
       | [:: A; B] => fun _ Hin Hok =>
@@ -693,7 +693,7 @@ with
       | false => fun Hv => False_rect _ (notF Hv)
       end Hv
     end Hv
-| NodeProto_constructor _ _ _ None _ _ _ _ _ _ => fun Hv _ _ => False_rect _ (notF Hv)
+| NodeProto.constructor _ _ _ None _ _ _ _ _ _ => fun Hv _ _ => False_rect _ (notF Hv)
 end Hv Hin Hok.
 
 (** The dims of a value, as a list. **)
@@ -1129,8 +1129,8 @@ Context {ir : option int64} {op : OperatorSetIdProto} {pn pv dom : option string
   {meta : seq StringStringEntryProto} {tr : seq TrainingInfoProto}
   {fs : seq FunctionProto} {cfg : seq DeviceConfigurationProto}.
 Variable Hm : model_well_formed
-  (ModelProto_constructor ir [:: op] pn pv dom mv doc
-     (Some (GraphProto_constructor nodes nm inits sp ds inps outs vi qa mp)) meta tr fs cfg).
+  (ModelProto.constructor ir [:: op] pn pv dom mv doc
+     (Some (GraphProto.constructor nodes nm inits sp ds inps outs vi qa mp)) meta tr fs cfg).
 
 Let names := (pmap value_name inps ++ pmap tensor_name inits)%SEQ.
 
@@ -1213,11 +1213,11 @@ match m as m0 return
      value_info_tensor (tnth (in_tuple (graph_outputs m0)) i)
        (output_value_info_ok Hm0 (mem_tnth i (in_tuple (graph_outputs m0))))}
 with
-| ModelProto_constructor ir [:: op] pn pv dom mv doc
-    (Some (GraphProto_constructor nodes nm inits sp ds inps outs vi qa mp)) meta tr fs cfg =>
+| ModelProto.constructor ir [:: op] pn pv dom mv doc
+    (Some (GraphProto.constructor nodes nm inits sp ds inps outs vi qa mp)) meta tr fs cfg =>
   fun Hm inputs =>
-    let m := ModelProto_constructor ir [:: op] pn pv dom mv doc
-               (Some (GraphProto_constructor nodes nm inits sp ds inps outs vi qa mp)) meta tr fs cfg in
+    let m := ModelProto.constructor ir [:: op] pn pv dom mv doc
+               (Some (GraphProto.constructor nodes nm inits sp ds inps outs vi qa mp)) meta tr fs cfg in
     let gamma := inits_fmap inits (model_inits_ok Hm) in
     let gamma := inputs_fmap (fun i => input_value_named Hm (mem_tnth i (in_tuple (graph_inputs m))))
                              (fun i => input_value_info_ok Hm (mem_tnth i (in_tuple (graph_inputs m))))
@@ -1238,9 +1238,9 @@ with
          (sval g).[Hs]
          (proj1 (gamma_ok_output o Hn (svalP g) Hout Hs))
          (proj2 (gamma_ok_output o Hn (svalP g) Hout Hs)))
-| ModelProto_constructor _ [::] _ _ _ _ _ _ _ _ _ _ => fun Hm _ => False_rect _ (notF Hm)
-| ModelProto_constructor _ [:: _] _ _ _ _ _ None _ _ _ _ => fun Hm _ => False_rect _ (notF Hm)
-| ModelProto_constructor _ (_ :: _ :: _) _ _ _ _ _ _ _ _ _ _ => fun Hm _ => False_rect _ (notF Hm)
+| ModelProto.constructor _ [::] _ _ _ _ _ _ _ _ _ _ => fun Hm _ => False_rect _ (notF Hm)
+| ModelProto.constructor _ [:: _] _ _ _ _ _ None _ _ _ _ => fun Hm _ => False_rect _ (notF Hm)
+| ModelProto.constructor _ (_ :: _ :: _) _ _ _ _ _ _ _ _ _ _ => fun Hm _ => False_rect _ (notF Hm)
 end Hm inputs.
 
 
@@ -1454,7 +1454,7 @@ Definition modelTensorProto (y : NetworkType (ElementType syntax_inst))
 (*           try by exfalso; case: (found b inb) => ?; rewrite Fb. *)
 (*         (** node_dims_ok: a and b are matrices with matching inner dimension, and the *)
 (*             output is declared as [N; P] **) *)
-(*         have Nn : node_dims_ok shn (NodeProto_constructor [:: a; b] n_outs n_name (Some """Gemm""") *)
+(*         have Nn : node_dims_ok shn (NodeProto.constructor [:: a; b] n_outs n_name (Some """Gemm""") *)
 (*                                        n_dom n_ov attrs n_doc n_meta n_x). *)
 (*           by apply: (allP nodes_sh); move: (sub _ win); rewrite -Hv mem_graph_items_node. *)
 (*         move: (child a va ina Fa) (child b vb inb Fb). *)
@@ -1485,7 +1485,7 @@ Definition modelTensorProto (y : NetworkType (ElementType syntax_inst))
 (*           try by exfalso; case: (found b inb) => ?; rewrite Fb. *)
 (*         case Fc: (find_vertex its c) => [|vc [|? ?]]; *)
 (*           try by exfalso; case: (found c inc) => ?; rewrite Fc. *)
-(*         have Nn : node_dims_ok shn (NodeProto_constructor [:: a; b; c] n_outs n_name (Some """Gemm""") *)
+(*         have Nn : node_dims_ok shn (NodeProto.constructor [:: a; b; c] n_outs n_name (Some """Gemm""") *)
 (*                                        n_dom n_ov attrs n_doc n_meta n_x). *)
 (*           by apply: (allP nodes_sh); move: (sub _ win); rewrite -Hv mem_graph_items_node. *)
 (*         move: (child a va ina Fa) (child b vb inb Fb) (child c vc inc Fc). *)
@@ -1520,7 +1520,7 @@ Definition modelTensorProto (y : NetworkType (ElementType syntax_inst))
 (*       have ina : a \in [:: a] by rewrite inE eqxx. *)
 (*       case Fa: (find_vertex its a) => [|va [|? ?]]; *)
 (*         try by exfalso; case: (found a ina) => ?; rewrite Fa. *)
-(*       have Nn : node_dims_ok shn (NodeProto_constructor [:: a] n_outs n_name (Some """Relu""") *)
+(*       have Nn : node_dims_ok shn (NodeProto.constructor [:: a] n_outs n_name (Some """Relu""") *)
 (*                                      n_dom n_ov attrs n_doc n_meta n_x). *)
 (*         by apply: (allP nodes_sh); move: (sub _ win); rewrite -Hv mem_graph_items_node. *)
 (*       move: (child a va ina Fa); rewrite /ty (sh_find _ _ _ sub Fa) /vnames /node_outputs. *)
@@ -1563,7 +1563,7 @@ Definition modelTensorProto (y : NetworkType (ElementType syntax_inst))
 (*                T _ (dims_typeE _ _ _ shapeE)). *)
 (*     apply: theoryTensorProto. *)
 (*     have tnamed : tn by move: tsh; destruct tn. *)
-(*     pose q := qtensor_pi (TensorProto_constructor dims (Some dt) seg fd i32 sd i64 tn *)
+(*     pose q := qtensor_pi (TensorProto.constructor dims (Some dt) seg fd i32 sd i64 tn *)
 (*                                                   ds rd ed dl dd u64 mp). *)
 (*     have qsized : tensorProtoSized q && tensorNamed q. *)
 (*       rewrite /q /= /storage_of. *)
@@ -1622,7 +1622,7 @@ Definition modelTensorProto (y : NetworkType (ElementType syntax_inst))
 (* have Y := go (size vertices) vertices (node n) erefl win (fun _ x => x) ac. *)
 (* (** Y has the type of the output's declared dims, which are d's **) *)
 (* move: Y; rewrite /ty (sh_find _ _ _ (fun _ x => x) F) => Y. *)
-(* set ov := ValueInfoProto_constructor (Some nm) ot od om in oin otype *. *)
+(* set ov := ValueInfoProto.constructor (Some nm) ot od om in oin otype *. *)
 (* move: (o_sh _ oin) otype; cbv beta; rewrite /value_has_type (_ : value_name ov = Some nm) //. *)
 (* case: (value_dims ov) => [l|] //= /eqP sh /andP [_ /eqP [odims]]. *)
 (* have HT : tensorDims _ d = dims_type (map int64_to_dim l). *)

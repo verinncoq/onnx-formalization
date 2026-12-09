@@ -11,9 +11,9 @@ From ONNXFormalization.ONNXEvaluator Require Export op_gemm.
 
 Definition le_tensor (A B : TensorProto) : error_option (matrix bool) :=
   match A with
-  | TensorProto_constructor dims_A data_type_A_option _ float32_A int32_A _ int64_A _ _ raw_data_A _ _ _ _ _ =>
+  | TensorProto.constructor dims_A data_type_A_option _ float32_A int32_A _ int64_A _ _ raw_data_A _ _ _ _ _ =>
   match B with
-  | TensorProto_constructor dims_B data_type_B_option _ float32_B int32_B _ int64_B _ _ raw_data_B _ _ _ _ _ =>
+  | TensorProto.constructor dims_B data_type_B_option _ float32_B int32_B _ int64_B _ _ raw_data_B _ _ _ _ _ =>
     (*check for same datatype*)
     match data_type_A_option, data_type_B_option with
     | Some data_type_A, Some data_type_B =>
@@ -56,9 +56,9 @@ Definition le_tensor (A B : TensorProto) : error_option (matrix bool) :=
 
 Definition lt_tensor (A B : TensorProto) : error_option (matrix bool) :=
   match A with
-  | TensorProto_constructor dims_A data_type_A_option _ float32_A int32_A _ int64_A _ _ raw_data_A _ _ _ _ _ =>
+  | TensorProto.constructor dims_A data_type_A_option _ float32_A int32_A _ int64_A _ _ raw_data_A _ _ _ _ _ =>
   match B with
-  | TensorProto_constructor dims_B data_type_B_option _ float32_B int32_B _ int64_B _ _ raw_data_B _ _ _ _ _ =>
+  | TensorProto.constructor dims_B data_type_B_option _ float32_B int32_B _ int64_B _ _ raw_data_B _ _ _ _ _ =>
     (*check for same datatype*)
     match data_type_A_option, data_type_B_option with
     | Some data_type_A, Some data_type_B =>
@@ -101,9 +101,9 @@ Definition lt_tensor (A B : TensorProto) : error_option (matrix bool) :=
 
 Definition ge_tensor (A B : TensorProto) : error_option (matrix bool) :=
   match A with
-  | TensorProto_constructor dims_A data_type_A_option _ float32_A int32_A _ int64_A _ _ raw_data_A _ _ _ _ _ =>
+  | TensorProto.constructor dims_A data_type_A_option _ float32_A int32_A _ int64_A _ _ raw_data_A _ _ _ _ _ =>
   match B with
-  | TensorProto_constructor dims_B data_type_B_option _ float32_B int32_B _ int64_B _ _ raw_data_B _ _ _ _ _ =>
+  | TensorProto.constructor dims_B data_type_B_option _ float32_B int32_B _ int64_B _ _ raw_data_B _ _ _ _ _ =>
     (*check for same datatype*)
     match data_type_A_option, data_type_B_option with
     | Some data_type_A, Some data_type_B =>
@@ -146,9 +146,9 @@ Definition ge_tensor (A B : TensorProto) : error_option (matrix bool) :=
 
 Definition gt_tensor (A B : TensorProto) : error_option (matrix bool) :=
   match A with
-  | TensorProto_constructor dims_A data_type_A_option _ float32_A int32_A _ int64_A _ _ raw_data_A _ _ _ _ _ =>
+  | TensorProto.constructor dims_A data_type_A_option _ float32_A int32_A _ int64_A _ _ raw_data_A _ _ _ _ _ =>
   match B with
-  | TensorProto_constructor dims_B data_type_B_option _ float32_B int32_B _ int64_B _ _ raw_data_B _ _ _ _ _ =>
+  | TensorProto.constructor dims_B data_type_B_option _ float32_B int32_B _ int64_B _ _ raw_data_B _ _ _ _ _ =>
     (*check for same datatype*)
     match data_type_A_option, data_type_B_option with
     | Some data_type_A, Some data_type_B =>
@@ -191,9 +191,9 @@ Definition gt_tensor (A B : TensorProto) : error_option (matrix bool) :=
 
 Definition eq_tensor (A B : TensorProto) : error_option (matrix bool) :=
   match A with
-  | TensorProto_constructor dims_A data_type_A_option _ float32_A int32_A _ int64_A _ _ raw_data_A _ _ _ _ _ =>
+  | TensorProto.constructor dims_A data_type_A_option _ float32_A int32_A _ int64_A _ _ raw_data_A _ _ _ _ _ =>
   match B with
-  | TensorProto_constructor dims_B data_type_B_option _ float32_B int32_B _ int64_B _ _ raw_data_B _ _ _ _ _ =>
+  | TensorProto.constructor dims_B data_type_B_option _ float32_B int32_B _ int64_B _ _ raw_data_B _ _ _ _ _ =>
     (*check for same datatype*)
     match data_type_A_option, data_type_B_option with
     | Some data_type_A, Some data_type_B =>

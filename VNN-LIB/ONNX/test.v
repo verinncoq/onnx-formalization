@@ -25,7 +25,7 @@ Import EqNotations.
 Open Scope quotient_scope.
 
 (* Definition empty_model : ModelProto := *)
-(*   ModelProto_constructor None nil None None None None None None nil nil nil nil. *)
+(*   ModelProto.constructor None nil None None None None None None nil nil nil nil. *)
 
 (* (* Type checks *) *)
 (* Definition test := onnx_evaluator empty_model nil. *)
@@ -42,16 +42,16 @@ Definition f32 (n : Z) : binary32 :=
     graph input directly. *)
 Definition identity_graph : GraphProto :=
   let vinfo :=
-    ValueInfoProto_constructor (Some """x"""%string)
-      (Some (TypeProto_constructor
-               (Some (tensor_type_value_TypeProto
-                        (Tensor_TypeProto_constructor (Some (int32_of_Z 1)) (* FLOAT *)
-                           (Some (TensorShapeProto_constructor
-                                    [:: Dimension_TensorShapeProto_constructor
-                                          (Some (dim_value_value_Dimension_TensorShapeProto (int64_of_Z 1))) None])))))
+    ValueInfoProto.constructor (Some """x"""%string)
+      (Some (TypeProto.constructor
+               (Some (value_TypeProto.tensor_type
+                        (Tensor_TypeProto.constructor (Some (int32_of_Z 1)) (* FLOAT *)
+                           (Some (TensorShapeProto.constructor
+                                    [:: Dimension_TensorShapeProto.constructor
+                                          (Some (value_Dimension_TensorShapeProto.dim_value (int64_of_Z 1))) None])))))
                None))
       None nil in
-  GraphProto_constructor
+  GraphProto.constructor
     nil            (* node *)
     None           (* name *)
     nil            (* initializer *)
@@ -64,7 +64,7 @@ Definition identity_graph : GraphProto :=
 
 (** x : float[1] = [5] *)
 Definition x : TensorProto :=
-  TensorProto_constructor
+  TensorProto.constructor
     [:: int64_of_Z 1]            (* dims *)
     (Some (int32_of_Z 1))        (* data_type: FLOAT *)
     None                         (* segment *)
@@ -76,8 +76,8 @@ Definition x : TensorProto :=
     nil nil nil.                 (* double_data, uint64_data, metadata_props *)
 
 Definition identity_model : ModelProto :=
-  ModelProto_constructor None
-    [:: (OperatorSetIdProto_constructor None (Some (int64_of_Z 23)))]
+  ModelProto.constructor None
+    [:: (OperatorSetIdProto.constructor None (Some (int64_of_Z 23)))]
     None None None None None (Some identity_graph) [::] [::] [::] [::].
 
 Definition emap {T T'} (f : T -> T') (x : error_option T) : error_option T' := match x with
@@ -87,23 +87,23 @@ Definition emap {T T'} (f : T -> T') (x : error_option T) : error_option T' := m
 
 Definition getValues (x : TensorProto) : seq string :=
   match x with
-  | TensorProto_constructor _ _ _ floats _ _ _ _ _ _ _ _ _ _ _ => map string_of_float32 floats
+  | TensorProto.constructor _ _ _ floats _ _ _ _ _ _ _ _ _ _ _ => map string_of_float32 floats
   end.
 
 (** () --> x : float[1] = [5].  No inputs or nodes: the graph output names
     the initializer [x] directly. *)
 Definition const_graph : GraphProto :=
   let vinfo :=
-    ValueInfoProto_constructor (Some """x"""%string)
-      (Some (TypeProto_constructor
-               (Some (tensor_type_value_TypeProto
-                        (Tensor_TypeProto_constructor (Some (int32_of_Z 1)) (* FLOAT *)
-                           (Some (TensorShapeProto_constructor
-                                    [:: Dimension_TensorShapeProto_constructor
-                                          (Some (dim_value_value_Dimension_TensorShapeProto (int64_of_Z 1))) None])))))
+    ValueInfoProto.constructor (Some """x"""%string)
+      (Some (TypeProto.constructor
+               (Some (value_TypeProto.tensor_type
+                        (Tensor_TypeProto.constructor (Some (int32_of_Z 1)) (* FLOAT *)
+                           (Some (TensorShapeProto.constructor
+                                    [:: Dimension_TensorShapeProto.constructor
+                                          (Some (value_Dimension_TensorShapeProto.dim_value (int64_of_Z 1))) None])))))
                None))
       None nil in
-  GraphProto_constructor
+  GraphProto.constructor
     nil            (* node *)
     None           (* name *)
     [:: x]         (* initializer *)
@@ -115,67 +115,67 @@ Definition const_graph : GraphProto :=
     nil nil.
 
 Definition const_model : ModelProto :=
-  ModelProto_constructor None
-    [:: (OperatorSetIdProto_constructor None (Some (int64_of_Z 23)))]
+  ModelProto.constructor None
+    [:: (OperatorSetIdProto.constructor None (Some (int64_of_Z 23)))]
     None None None None None (Some const_graph) [::] [::] [::] [::].
 
 Compute emap (map getValues) (onnx_evaluator identity_model [:: x]).
 
 Compute emap (map getValues) (onnx_evaluator identity_model [::]).
 
-(* Definition f32_div (a b : Z) : float32 := *)
-(*   @Binary.Bdiv 24 128 Hprec32 Hmax32 binop_nan_pl32 BinarySingleNaN.mode_NE (f32 a) (f32 b). *)
+Definition f32_div (a b : Z) : float32 :=
+  @Binary.Bdiv 24 128 Hprec32 Hmax32 binop_nan_pl32 BinarySingleNaN.mode_NE (f32 a) (f32 b).
 
-(* Notation "a / b :> 'f32'" := (f32_div a%Z b%Z) *)
-(*                                (at level 40, b at next level, left associativity). *)
+Notation "a / b :> 'f32'" := (f32_div a%Z b%Z)
+                               (at level 40, b at next level, left associativity).
 
-(* Definition aaaa : TensorProto := *)
-(*   TensorProto_constructor [:: int64_of_Z 2; int64_of_Z 2; int64_of_Z 2] (Some (int32_of_Z 1)) None [:: f32 7; f32 6; f32 3; f32 4; f32 7; f32 6; f32 3; f32 4] nil nil nil (Some """x"""%string) None None nil None nil nil nil. *)
+Definition aaaa : TensorProto :=
+  TensorProto.constructor [:: int64_of_Z 2; int64_of_Z 2; int64_of_Z 2] (Some (int32_of_Z 1)) None [:: f32 7; f32 6; f32 3; f32 4; f32 7; f32 6; f32 3; f32 4] nil nil nil (Some """x"""%string) None None nil None nil nil nil.
 
-(* (* (** x : float[2,2,2] --Relu--> y : float[2,2,2] *) *) *)
-(* (* Definition graph : GraphProto := *) *)
-(* (*   let float_ty := Some (int32_of_Z 1) in *) *)
-(* (*   let vinfo nm (ds : seq Z) := *) *)
-(* (*     ValueInfoProto_constructor (Some nm) *) *)
-(* (*       (Some (TypeProto_constructor *) *)
-(* (*                (Some (tensor_type_value_TypeProto *) *)
-(* (*                         (Tensor_TypeProto_constructor float_ty *) *)
-(* (*                            (Some (TensorShapeProto_constructor *) *)
-(* (*                                     [seq Dimension_TensorShapeProto_constructor *) *)
-(* (*                                          (Some (dim_value_value_Dimension_TensorShapeProto (int64_of_Z d))) None *) *)
-(* (*                                     | d <- ds]))))) None)) *) *)
-(* (*       None nil in *) *)
-(* (*   GraphProto_constructor *) *)
-(* (*     [:: NodeProto_constructor [:: """x"""%string] [:: """y"""%string] None *) *)
-(* (*           (Some """Relu"""%string) None None nil None nil nil] *) *)
-(* (*     None *) *)
-(* (*     nil *) *)
-(* (*     nil *) *)
-(* (*     None *) *)
-(* (*     [:: vinfo """x"""%string [:: 2; 2; 2]%Z] *) *)
-(* (*     [:: vinfo """y"""%string [:: 2; 2; 2]%Z] *) *)
-(* (*     nil *) *)
-(* (*     nil nil. *) *)
+(* (** x : float[2,2,2] --Relu--> y : float[2,2,2] *) *)
+(* Definition graph : GraphProto := *)
+(*   let float_ty := Some (int32_of_Z 1) in *)
+(*   let vinfo nm (ds : seq Z) := *)
+(*     ValueInfoProto.constructor (Some nm) *)
+(*       (Some (TypeProto.constructor *)
+(*                (Some (value_TypeProto.tensor_type *)
+(*                         (Tensor_TypeProto.constructor float_ty *)
+(*                            (Some (TensorShapeProto.constructor *)
+(*                                     [seq Dimension_TensorShapeProto.constructor *)
+(*                                          (Some (value_Dimension_TensorShapeProto.dim_value (int64_of_Z d))) None *)
+(*                                     | d <- ds]))))) None)) *)
+(*       None nil in *)
+(*   GraphProto.constructor *)
+(*     [:: NodeProto.constructor [:: """x"""%string] [:: """y"""%string] None *)
+(*           (Some """Relu"""%string) None None nil None nil nil] *)
+(*     None *)
+(*     nil *)
+(*     nil *)
+(*     None *)
+(*     [:: vinfo """x"""%string [:: 2; 2; 2]%Z] *)
+(*     [:: vinfo """y"""%string [:: 2; 2; 2]%Z] *)
+(*     nil *)
+(*     nil nil. *)
 
-(* (* Definition model : ModelProto := *) *)
-(* (*   ModelProto_constructor None nil None None None None None (Some graph) nil nil nil nil. *) *)
+(* Definition model : ModelProto := *)
+(*   ModelProto.constructor None nil None None None None None (Some graph) nil nil nil nil. *)
 
-(* (** x : float[ds] --> x : float[ds].  No nodes: the graph output is the *)
+(** x : float[ds] --> x : float[ds].  No nodes: the graph output is the *)
 (*     graph input itself, since both evaluators resolve an output name against *)
-(*     the graph inputs as well as the node outputs. *) *)
+(*     the graph inputs as well as the node outputs. *)
 (* Definition identity_graph (ds : seq Z) : GraphProto := *)
 (*   let float_ty := Some (int32_of_Z 1) in *)
 (*   let vinfo nm := *)
-(*     ValueInfoProto_constructor (Some nm) *)
-(*       (Some (TypeProto_constructor *)
-(*                (Some (tensor_type_value_TypeProto *)
-(*                         (Tensor_TypeProto_constructor float_ty *)
-(*                            (Some (TensorShapeProto_constructor *)
-(*                                     [seq Dimension_TensorShapeProto_constructor *)
-(*                                          (Some (dim_value_value_Dimension_TensorShapeProto (int64_of_Z d))) None *)
+(*     ValueInfoProto.constructor (Some nm) *)
+(*       (Some (TypeProto.constructor *)
+(*                (Some (value_TypeProto.tensor_type *)
+(*                         (Tensor_TypeProto.constructor float_ty *)
+(*                            (Some (TensorShapeProto.constructor *)
+(*                                     [seq Dimension_TensorShapeProto.constructor *)
+(*                                          (Some (value_Dimension_TensorShapeProto.dim_value (int64_of_Z d))) None *)
 (*                                     | d <- ds]))))) None)) *)
 (*       None nil in *)
-(*   GraphProto_constructor *)
+(*   GraphProto.constructor *)
 (*     nil *)
 (*     None *)
 (*     nil *)
@@ -186,37 +186,69 @@ Compute emap (map getValues) (onnx_evaluator identity_model [::]).
 (*     nil *)
 (*     nil nil. *)
 
-(* (* Compute emap (map get_dims) (onnx_evaluator model [:: aaaa]). *) *)
+(* Compute emap (map get_dims) (onnx_evaluator model [:: aaaa]). *)
 
-(* Definition W1 : TensorProto := *)
-(*   TensorProto_constructor [:: int64_of_Z 2; int64_of_Z 2] (Some (int32_of_Z 1)) None [:: 21/10 :> f32; 18/10 :> f32; 1/10 :> f32; 9/10 :> f32] nil nil nil (Some """W1"""%string) None None nil None nil nil nil. *)
+Import TensorProto.
+Definition W1 : TensorProto := {|
+                                dims := [:: int64_of_Z 2; int64_of_Z 2];
+                                data_type := (Some (int32_of_Z 1));
+                                segment := None;
+                                float_data := [:: 21/10 :> f32; 18/10 :> f32; 1/10 :> f32; 9/10 :> f32];
+                                int32_data := nil;
+                                string_data := nil;
+                                int64_data := nil;
+                                name := (Some """W1"""%string);
+                                doc_string := None;
+                                raw_data := None;
+                                external_data := nil;
+                                data_location := None;
+                                double_data := nil;
+                                uint64_data := nil;
+                                metadata_props := nil;
+                              |}.
 
-(* Definition W2 : TensorProto := *)
-(*   TensorProto_constructor [:: int64_of_Z 1; int64_of_Z 2] (Some (int32_of_Z 1)) None [:: 1/10 :> f32; 11/10 :> f32] nil nil nil (Some """W2"""%string) None None nil None nil nil nil. *)
+Definition W2 : TensorProto := {|
+                                dims := [:: int64_of_Z 1; int64_of_Z 2];
+                                data_type := (Some (int32_of_Z 1));
+                                segment := None;
+                                float_data := [:: 1/10 :> f32; 11/10 :> f32];
+                                int32_data := nil;
+                                string_data := nil;
+                                int64_data := nil;
+                                name := (Some """W2"""%string);
+                                doc_string := None;
+                                raw_data := None;
+                                external_data := nil;
+                                data_location := None;
+                                double_data := nil;
+                                uint64_data := nil;
+                                metadata_props := nil;
+                              |}.
+  (* TensorProto.constructor [:: int64_of_Z 1; int64_of_Z 2] (Some (int32_of_Z 1)) None [:: 1/10 :> f32; 11/10 :> f32] nil nil nil (Some """W2"""%string) None None nil None nil nil nil. *)
 
 (* (** x : float[1,2] --Gemm(W1, transB=1)--> z --Relu--> v --Gemm(W2, transB=1)--> y : float[1,1] *) *)
 (* Definition g : GraphProto := *)
 (*   let float_ty := Some (int32_of_Z 1) in *)
 (*   let vinfo nm (ds : seq Z) := *)
-(*     ValueInfoProto_constructor (Some nm) *)
-(*       (Some (TypeProto_constructor *)
-(*                (Some (tensor_type_value_TypeProto *)
-(*                         (Tensor_TypeProto_constructor float_ty *)
-(*                            (Some (TensorShapeProto_constructor *)
-(*                                     [seq Dimension_TensorShapeProto_constructor *)
-(*                                          (Some (dim_value_value_Dimension_TensorShapeProto (int64_of_Z d))) None *)
+(*     ValueInfoProto.constructor (Some nm) *)
+(*       (Some (TypeProto.constructor *)
+(*                (Some (value_TypeProto.tensor_type *)
+(*                         (Tensor_TypeProto.constructor float_ty *)
+(*                            (Some (TensorShapeProto.constructor *)
+(*                                     [seq Dimension_TensorShapeProto.constructor *)
+(*                                          (Some (value_Dimension_TensorShapeProto.dim_value (int64_of_Z d))) None *)
 (*                                     | d <- ds]))))) None)) *)
 (*       None nil in *)
 (*   let transB1 := *)
-(*     AttributeProto_constructor (Some """transB"""%string) None None (Some INT_AttributeProto) *)
+(*     AttributeProto.constructor (Some """transB"""%string) None None (Some INT_AttributeProto) *)
 (*       None (Some (int64_of_Z 1)) None None None None nil nil nil nil nil nil in *)
 (*   let gemm a b out := *)
-(*     NodeProto_constructor [:: a; b] [:: out] None (Some """Gemm"""%string) None None *)
+(*     NodeProto.constructor [:: a; b] [:: out] None (Some """Gemm"""%string) None None *)
 (*       [:: transB1] None nil nil in *)
 (*   let relu a out := *)
-(*     NodeProto_constructor [:: a] [:: out] None (Some """Relu"""%string) None None *)
+(*     NodeProto.constructor [:: a] [:: out] None (Some """Relu"""%string) None None *)
 (*       nil None nil nil in *)
-(*   GraphProto_constructor *)
+(*   GraphProto.constructor *)
 (*     [:: gemm """x"""%string """W1"""%string """z"""%string; *)
 (*         relu """z"""%string """v"""%string; *)
 (*         gemm """v"""%string """W2"""%string """y"""%string] *)
@@ -230,10 +262,10 @@ Compute emap (map getValues) (onnx_evaluator identity_model [::]).
 (*     nil nil. *)
 
 (* Definition model : ModelProto := *)
-(*   ModelProto_constructor None nil None None None None None (Some g) nil nil nil nil. *)
+(*   ModelProto.constructor None nil None None None None None (Some g) nil nil nil nil. *)
 
 (* Definition x : TensorProto := *)
-(*   TensorProto_constructor [:: int64_of_Z 1; int64_of_Z 2] (Some (int32_of_Z 1)) None [:: f32 1; f32 (-1)] nil nil nil (Some """x"""%string) None None nil None nil nil nil. *)
+(*   TensorProto.constructor [:: int64_of_Z 1; int64_of_Z 2] (Some (int32_of_Z 1)) None [:: f32 1; f32 (-1)] nil nil nil (Some """x"""%string) None None nil None nil nil nil. *)
 
 (* Compute (onnx_evaluator model [:: x]). *)
 (* Compute emap (map getValues) (onnx_evaluator model [:: x]). *)
@@ -257,8 +289,8 @@ Compute emap (map getValues) (onnx_evaluator identity_model [::]).
 (* end. *)
 
 (* Definition toy_dnn (x : TensorProto) : error_option TensorProto := *)
-(*   let W1 := TensorProto_constructor [:: int64_of_Z 2; int64_of_Z 2] (Some (int32_of_Z 1)) None [:: f32 7; f32 6; f32 3; f32 4] nil nil nil (Some """W1"""%string) None None nil None nil nil nil in *)
-(*   let W2 := TensorProto_constructor [:: int64_of_Z 1; int64_of_Z 2] (Some (int32_of_Z 1)) None [:: f32 3; f32 5] nil nil nil (Some """W2"""%string) None None nil None nil nil nil in *)
+(*   let W1 := TensorProto.constructor [:: int64_of_Z 2; int64_of_Z 2] (Some (int32_of_Z 1)) None [:: f32 7; f32 6; f32 3; f32 4] nil nil nil (Some """W1"""%string) None None nil None nil nil nil in *)
+(*   let W2 := TensorProto.constructor [:: int64_of_Z 1; int64_of_Z 2] (Some (int32_of_Z 1)) None [:: f32 3; f32 5] nil nil nil (Some """W2"""%string) None None nil None nil nil nil in *)
 (*   emap tensor_of_matrix_float32 (ebind (emap (map (map relu_float32)) (ebind (matrix_float32_of_tensor x) (fun x => *)
 (*                                                                                                              ebind (matrix_float32_of_tensor W1) (fun y => gemm_float32 x y [:: [:: f32 0]] (f32 1) (f32 1) (int64_of_Z 0) (int64_of_Z 1) [::])))) (fun x => ebind (matrix_float32_of_tensor W2) (fun y => gemm_float32 x y [:: [:: f32 0]] (f32 1) (f32 1) (int64_of_Z 0) (int64_of_Z 1) [::]))). *)
 
@@ -307,23 +339,23 @@ Compute emap (map getValues) (onnx_evaluator identity_model [::]).
 (* Proof. *)
 (* rw /=. *)
 (* rw /model /graph_outputs /=. *)
-(* exists (ValueInfoProto_constructor (Some """y"""%string) *)
+(* exists (ValueInfoProto.constructor (Some """y"""%string) *)
 (*                     (Some *)
-(*                        (TypeProto_constructor *)
+(*                        (TypeProto.constructor *)
 (*                           (Some *)
-(*                              (tensor_type_value_TypeProto *)
-(*                                 (Tensor_TypeProto_constructor  *)
+(*                              (value_TypeProto.tensor_type *)
+(*                                 (Tensor_TypeProto.constructor  *)
 (*                                    (Some (int32_of_Z 1)) *)
 (*                                    (Some *)
-(*                                       (TensorShapeProto_constructor *)
-(*                                          [:: Dimension_TensorShapeProto_constructor *)
+(*                                       (TensorShapeProto.constructor *)
+(*                                          [:: Dimension_TensorShapeProto.constructor *)
 (*                                                (Some *)
-(*                                                   (dim_value_value_Dimension_TensorShapeProto *)
+(*                                                   (value_Dimension_TensorShapeProto.dim_value *)
 (*                                                      (int64_of_Z 1))) *)
 (*                                                None; *)
-(*                                              Dimension_TensorShapeProto_constructor *)
+(*                                              Dimension_TensorShapeProto.constructor *)
 (*                                                (Some *)
-(*                                                   (dim_value_value_Dimension_TensorShapeProto *)
+(*                                                   (value_Dimension_TensorShapeProto.dim_value *)
 (*                                                      (int64_of_Z 1))) *)
 (*                                                None]))))) *)
 (*                           None)) *)

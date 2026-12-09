@@ -36,9 +36,9 @@ Open Scope Z_scope.
 (*Computes MatMul for two inputs, as definied by ONNX*)
 Definition matmul_tensor (A B: TensorProto) : error_option TensorProto :=
   match A with
-  | TensorProto_constructor dims_A data_type_A_option _ float32_A int32_A _ int64_A _ _ raw_data_A _ _ _ _ _ =>
+  | TensorProto.constructor dims_A data_type_A_option _ float32_A int32_A _ int64_A _ _ raw_data_A _ _ _ _ _ =>
   match B with
-  | TensorProto_constructor dims_B data_type_B_option _ float32_B int32_B _ int64_B _ _ raw_data_B _ _ _ _ _ =>
+  | TensorProto.constructor dims_B data_type_B_option _ float32_B int32_B _ int64_B _ _ raw_data_B _ _ _ _ _ =>
 
     (*check for same datatype*)
     match data_type_A_option, data_type_B_option with

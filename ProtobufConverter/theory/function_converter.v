@@ -161,7 +161,7 @@ Fixpoint field_to_convertion_function (l1 l2: list Field) (name: string) : strin
   match l1 with
   | [] => 
     (*pattern-match*)
-    "Success (" ++ name ++ add_linefeed "_constructor" ++ 
+    "Success (" ++ name ++ add_linefeed ".constructor" ++ 
     message_constructor_arguments l2 ++ add_linefeed ")"
   | f::tail => let let_and_match := match f with
     (*let-and-match*)
@@ -210,14 +210,14 @@ match pair with
   | true =>
     "match (grab_value (map list_ascii_of_string [""" ++ (undo_rename_reserved_keyword label) ++ add_linefeed """]) t) with" ++
     "| Some la => match " ++ get_string_converter type ++ add_linefeed " la with" ++
-    "| Some found => Success (" ++ label ++ "_" ++ name ++ add_linefeed " found)" ++
+    "| Some found => Success (" ++ name ++ "." ++ label ++ add_linefeed " found)" ++
     "| None => Error ""failed to convert " ++ label ++ " to correct type (" ++ type ++ add_linefeed ")""" ++
     add_linefeed "end" ++
     add_linefeed "| None =>"
   | false =>
     "match (grab (map list_ascii_of_string [""" ++ (undo_rename_reserved_keyword label) ++ add_linefeed """]) t) with" ++
     "| Some la => match " ++ get_string_converter type ++ add_linefeed " la with" ++
-    "| Success found => Success (" ++ label ++ "_" ++ name ++ add_linefeed " found)" ++
+    "| Success found => Success (" ++ name ++ "." ++ label ++ add_linefeed " found)" ++
     add_linefeed "| Error e => Error e" ++
     add_linefeed "end" ++
     add_linefeed "| None =>"

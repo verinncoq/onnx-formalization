@@ -25,10 +25,10 @@ Open Scope string_scope.
 (*converts a dimension inside a Dimension_TensorShapeProto to int64*)
 Definition Dimension_TensorShapeProto_to_int64 (d: Dimension_TensorShapeProto) : error_option int64 :=
   match d with
-  | Dimension_TensorShapeProto_constructor value_Dimension_option _ => match value_Dimension_option with
+  | Dimension_TensorShapeProto.constructor value_Dimension_option _ => match value_Dimension_option with
     | Some value_Dimension => match value_Dimension with
-      | dim_value_value_Dimension_TensorShapeProto z => Success z
-      | dim_param_value_Dimension_TensorShapeProto _ => Error "dim_param not supported"
+      | value_Dimension_TensorShapeProto.dim_value z => Success z
+      | value_Dimension_TensorShapeProto.dim_param _ => Error "dim_param not supported"
     end
     | None => Error "value_Dimension must be given"
     end
@@ -49,15 +49,15 @@ Inside the TypeProto of the ValueInfoProto, only the tensor_type is supported.
 *)
 Definition convert_ValueInfoProto_to_NNPremodel_Output (v: ValueInfoProto) : error_option NNPremodel :=
   match v with
-  | ValueInfoProto_constructor name_option type_option _ _ => match type_option with
+  | ValueInfoProto.constructor name_option type_option _ _ => match type_option with
     | Some type => match name_option with
       | Some name => match type with
-        | TypeProto_constructor value_option _ => match value_option with
+        | TypeProto.constructor value_option _ => match value_option with
           | Some value1 => match value1 with
-            | tensor_type_value_TypeProto tensor_typeproto => match tensor_typeproto with
-              | Tensor_TypeProto_constructor _ shape_option => match shape_option with
+            | value_TypeProto.tensor_type tensor_typeproto => match tensor_typeproto with
+              | Tensor_TypeProto.constructor _ shape_option => match shape_option with
                 | Some shape => match shape with
-                  | TensorShapeProto_constructor l =>
+                  | TensorShapeProto.constructor l =>
                     let unfiltered_option := list_error_option_to_error_option_list (map Dimension_TensorShapeProto_to_int64 l) in
                     match unfiltered_option with
                     | Success unfiltered => let filtered := Lists.List.filter not_one unfiltered in
@@ -134,7 +134,7 @@ In the end, the function convert_data_to_NNPremodel defined above generated the 
 *)
 Definition convert_TensorProto_to_NNPremodel (t: TensorProto) : error_option NNPremodel :=
   match t with
-  | TensorProto_constructor dims type_option _ float32 int32 _ int64 name_option _ raw_data _ _ float64 uint64 _ =>
+  | TensorProto.constructor dims type_option _ float32 int32 _ int64 name_option _ raw_data _ _ float64 uint64 _ =>
     match name_option with
     | Some name =>
       match type_option with
@@ -213,7 +213,7 @@ Definition convert_NodeProto_Relu_to_NNPremodel (outputs inputs: list string) : 
 (*determines wether an attribute is named <name>*)
 Definition attribute_has_name (name: string) (attribute: AttributeProto) : bool :=
   match attribute with
-  | AttributeProto_constructor name_option _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ =>
+  | AttributeProto.constructor name_option _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ =>
     match name_option with
     | Some name' => String.eqb name' name
     | None => false
@@ -228,7 +228,7 @@ Definition get_float_attribute (attributes: list AttributeProto) (name: string) 
   match List.filter (attribute_has_name name) attributes with
   | [] => Error ("not a single attribute with necessery name <" ++ name ++ "> found")
   | found::[] => match found with
-    | AttributeProto_constructor _ _ _ _ float_option _ _ _ _ _ _ _ _ _ _ _ =>
+    | AttributeProto.constructor _ _ _ _ float_option _ _ _ _ _ _ _ _ _ _ _ =>
       match float_option with
       | Some float => Success float
       | None => Error "found attribute has no float given"
@@ -245,7 +245,7 @@ Definition get_int_attribute (attributes: list AttributeProto) (name: string) : 
   match List.filter (attribute_has_name name) attributes with
   | [] => Error ("not a single attribute with necessery name <" ++ name ++ "> found")
   | found::[] => match found with
-    | AttributeProto_constructor _ _ _ _ _ int_option _ _ _ _ _ _ _ _ _ _=>
+    | AttributeProto.constructor _ _ _ _ _ int_option _ _ _ _ _ _ _ _ _ _=>
       match int_option with
       | Some int => Success int
       | None => Error "int attribute has no int given"
@@ -336,7 +336,7 @@ Definition get_op_type (op_type_string: string) : op_type :=
 (*checks if the op_type of a nodeProto is either Relu or Gemm, and call the converter defined above*)
 Definition convert_NodeProto_to_NNPremodel (n: NodeProto) : error_option NNPremodel :=
   match n with
-  | NodeProto_constructor inputs outputs _ op_type_option _ _ attributes _ _ _ =>
+  | NodeProto.constructor inputs outputs _ op_type_option _ _ attributes _ _ _ =>
     match op_type_option with
     | Some op_type => match get_op_type op_type with
       | Relu => convert_NodeProto_Relu_to_NNPremodel outputs inputs
@@ -356,9 +356,9 @@ Returns an empty list if no graph is found
 *)
 Definition model_proto_to_vertex_list (model: ModelProto) : list vertex :=
   match model with
-  | ModelProto_constructor _ _ _ _ _ _ _ graph_option _ _ _ _ => match graph_option with
+  | ModelProto.constructor _ _ _ _ _ _ _ graph_option _ _ _ _ => match graph_option with
     | Some graph => match graph with
-      | GraphProto_constructor nodes _ initializers _ _ inputs outputs _ _ _ =>
+      | GraphProto.constructor nodes _ initializers _ _ inputs outputs _ _ _ =>
         (map (fun x => output x) (rev outputs)) ++
         (map (fun x => input x) inputs) ++
         (map (fun x => tensor x) initializers) ++

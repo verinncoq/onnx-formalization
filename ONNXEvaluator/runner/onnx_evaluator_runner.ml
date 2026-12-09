@@ -123,7 +123,7 @@ let ocaml_int64_of_string (s: string) : Rocq_onnx_evaluator.int64 option =
 
 (* Convert string inputs to TensorProto using OCaml implementations *)
 let convert_string_inputs_to_tensors (inputs: ((string * string list) * string list) list) : 
-    Rocq_onnx_evaluator.tensorProto list =
+    Rocq_onnx_evaluator.TensorProto.coq_TensorProto list =
   List.map (fun ((name, value_strs), dim_strs) ->
     (* Convert string values to float32 using OCaml implementation *)
     let floats = 
@@ -154,7 +154,7 @@ let nat_to_string (n: Rocq_onnx_evaluator.nat) : string =
   string_of_int (nat_to_int n)
 
 (* Convert output tensors to string format *)
-let convert_output_tensors (tensors: Rocq_onnx_evaluator.tensorProto list) : 
+let convert_output_tensors (tensors: Rocq_onnx_evaluator.TensorProto.coq_TensorProto list) : 
     ((string list * string list) list) Rocq_onnx_evaluator.error_option =
   let rec list_error_option_to_error_option_list = function
     | [] -> Rocq_onnx_evaluator.Success []
@@ -171,7 +171,7 @@ let convert_output_tensors (tensors: Rocq_onnx_evaluator.tensorProto list) :
     | Rocq_onnx_evaluator.Success matrix ->
         let string_matrix = Rocq_onnx_evaluator.string_matrix_of_matrix_float32 matrix in
         let values = Rocq_onnx_evaluator.convert_to_row_major string_matrix in
-        let (height, width) = Rocq_onnx_evaluator.shape matrix in
+        let (height, width) = Rocq_onnx_evaluator.shape0 matrix in
         let dims = [nat_to_string height; nat_to_string width] in
         Rocq_onnx_evaluator.Success (values, dims)
     | Rocq_onnx_evaluator.Error e -> Rocq_onnx_evaluator.Error e

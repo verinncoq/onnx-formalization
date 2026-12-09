@@ -225,10 +225,10 @@ Arguments gemmR_bcast {a b c attribs}.
 (** The facts above for the values of the inputs of n in gamma. *)
 Definition node_valuesR_ok (gamma : {fmap string -> T R}) (n : NodeProto) : Prop :=
   match n with
-  | NodeProto_constructor [:: A; B] _ _ _ _ _ attribs _ _ _ =>
+  | NodeProto.constructor [:: A; B] _ _ _ _ _ attribs _ _ _ =>
       forall (HA : A \in domf gamma) (HB : B \in domf gamma),
         gemm_valuesR_ok gamma.[HA] gamma.[HB] None attribs
-  | NodeProto_constructor [:: A; B; C] _ _ _ _ _ attribs _ _ _ =>
+  | NodeProto.constructor [:: A; B; C] _ _ _ _ _ attribs _ _ _ =>
       forall (HA : A \in domf gamma) (HB : B \in domf gamma) (HC : C \in domf gamma),
         gemm_valuesR_ok gamma.[HA] gamma.[HB] (Some gamma.[HC]) attribs
   | _ => True
@@ -244,7 +244,7 @@ match n as n0 return
   valid_op n0 -> all (fun i => i \in domf gamma) (node_inputs n0) -> node_valuesR_ok gamma n0 ->
   {fmap string -> T R}
 with
-| NodeProto_constructor inps outs nm (Some op) dom ov attribs doc meta dev => fun Hv Hin Hok =>
+| NodeProto.constructor inps outs nm (Some op) dom ov attribs doc meta dev => fun Hv Hin Hok =>
     match (op =? """Gemm""")%string as g return
       (if g then (size inps == 2%nat) || (size inps == 3%nat)
        else if (op =? """Relu""")%string then size inps == 1%nat else false) -> {fmap string -> T R}
@@ -252,7 +252,7 @@ with
     | true => fun Hv =>
       match inps as l return
         (size l == 2%nat) || (size l == 3%nat) -> all (fun i => i \in domf gamma) l ->
-        node_valuesR_ok gamma (NodeProto_constructor l outs nm (Some op) dom ov attribs doc meta dev) ->
+        node_valuesR_ok gamma (NodeProto.constructor l outs nm (Some op) dom ov attribs doc meta dev) ->
         {fmap string -> T R}
       with
       | [:: A; B] => fun _ Hin Hok =>
@@ -294,7 +294,7 @@ with
       | false => fun Hv => False_rect _ (notF Hv)
       end Hv
     end Hv
-| NodeProto_constructor _ _ _ None _ _ _ _ _ _ => fun Hv _ _ => False_rect _ (notF Hv)
+| NodeProto.constructor _ _ _ None _ _ _ _ _ _ => fun Hv _ _ => False_rect _ (notF Hv)
 end Hv Hin Hok.
 
 (** ** The invariant *)
@@ -526,11 +526,11 @@ match m as m0 return
      forall i, omap (map int64_to_dim) (value_dims (tnth (in_tuple (graph_outputs m0)) i))
                = Some (shapeR (f i))}
 with
-| ModelProto_constructor ir [:: op] pn pv dom mv doc
-    (Some (GraphProto_constructor nodes nm inits sp ds inps outs vi qa mp)) meta tr fs cfg =>
+| ModelProto.constructor ir [:: op] pn pv dom mv doc
+    (Some (GraphProto.constructor nodes nm inits sp ds inps outs vi qa mp)) meta tr fs cfg =>
   fun Hm xs Hxs =>
-    let m := ModelProto_constructor ir [:: op] pn pv dom mv doc
-               (Some (GraphProto_constructor nodes nm inits sp ds inps outs vi qa mp)) meta tr fs cfg in
+    let m := ModelProto.constructor ir [:: op] pn pv dom mv doc
+               (Some (GraphProto.constructor nodes nm inits sp ds inps outs vi qa mp)) meta tr fs cfg in
     let gamma := inits_fmapR inits (model_inits_ok Hm) in
     let gamma := inputs_fmapR (fun i => input_value_named Hm (mem_tnth i (in_tuple (graph_inputs m))))
                               xs gamma in
@@ -550,9 +550,9 @@ with
       (fun i : 'I_(size (graph_outputs m)) =>
          gammaR_ok_output (tnth (in_tuple (graph_outputs m)) i) (Hn i) _ (svalP g)
            (model_outputs_ok Hm i (Hn i)) (Hs i))
-| ModelProto_constructor _ [::] _ _ _ _ _ _ _ _ _ _ => fun Hm _ _ => False_rect _ (notF Hm)
-| ModelProto_constructor _ [:: _] _ _ _ _ _ None _ _ _ _ => fun Hm _ _ => False_rect _ (notF Hm)
-| ModelProto_constructor _ (_ :: _ :: _) _ _ _ _ _ _ _ _ _ _ => fun Hm _ _ => False_rect _ (notF Hm)
+| ModelProto.constructor _ [::] _ _ _ _ _ _ _ _ _ _ => fun Hm _ _ => False_rect _ (notF Hm)
+| ModelProto.constructor _ [:: _] _ _ _ _ _ None _ _ _ _ => fun Hm _ _ => False_rect _ (notF Hm)
+| ModelProto.constructor _ (_ :: _ :: _) _ _ _ _ _ _ _ _ _ _ => fun Hm _ _ => False_rect _ (notF Hm)
 end Hm xs Hxs.
 
 (** ** The boundary with the real network type *)
@@ -775,7 +775,7 @@ Definition realSemantics : @RealNetworkSemantics syntax_inst R :=
 (* (*initializers: the data of a TensorProto as reals, read as matrix_float32_of_tensor does*) *)
 (* Definition real_data_of_tensor (t : TensorProto) : error_option (seq r) := *)
 (*   match t with *)
-(*   | TensorProto_constructor _ (Some data_type) _ float32_data int32_data _ int64_data _ _ raw_data _ _ _ _ _ => *)
+(*   | TensorProto.constructor _ (Some data_type) _ float32_data int32_data _ int64_data _ _ raw_data _ _ _ _ _ => *)
 (*     match Z_of_int32 data_type with *)
 (*     | 1%Z => (*float32*) *)
 (*       match float32_data with *)
@@ -817,7 +817,7 @@ Definition realSemantics : @RealNetworkSemantics syntax_inst R :=
 
 (* Definition real_of_tensorproto (t : TensorProto) : error_option realTensor := *)
 (*   match t, real_data_of_tensor t with *)
-(*   | TensorProto_constructor dims _ _ _ _ _ _ _ _ _ _ _ _ _ _, Success data => *)
+(*   | TensorProto.constructor dims _ _ _ _ _ _ _ _ _ _ _ _ _ _, Success data => *)
 (*     let ds := map int64_to_dim dims in *)
 (*     let pdims : seq {posnum nat} := pmap insub ds in *)
 (*     if size pdims == size ds then *)
@@ -845,7 +845,7 @@ Definition realSemantics : @RealNetworkSemantics syntax_inst R :=
 (*   | S n => (*check the type of the vertex to be evaluated*) *)
 (*     match evaluate with *)
 (*     (*Node: check op_type and compute it if possible*) *)
-(*     | node (NodeProto_constructor node_inputs node_outputs _ op_type _ _ attributes _ _ _) => match op_type with *)
+(*     | node (NodeProto.constructor node_inputs node_outputs _ op_type _ _ attributes _ _ _) => match op_type with *)
 (*       | Some s => *)
 (*         if String.eqb s """Gemm""" then *)
 (*           match node_inputs with (*check input amount*) *)
@@ -903,7 +903,7 @@ Definition realSemantics : @RealNetworkSemantics syntax_inst R :=
 (*     | tensor t => real_of_tensorproto t *)
 
 (*     (*Input: search in user_inputs for tensor with same name, if exactly one found: return it*) *)
-(*     | input (ValueInfoProto_constructor name_option _ _ _) => *)
+(*     | input (ValueInfoProto.constructor name_option _ _ _) => *)
 (*       match name_option with *)
 (*       | Some name => match filter (fun x => String.eqb name x.1) user_inputs with *)
 (*         | [:: user_input] => Success user_input.2 *)
@@ -913,7 +913,7 @@ Definition realSemantics : @RealNetworkSemantics syntax_inst R :=
 (*       end *)
 
 (*     (*Output: search in vertices for vertex with same name, if exactly one found: evaluate it*) *)
-(*     | output (ValueInfoProto_constructor name_option _ _ _) => *)
+(*     | output (ValueInfoProto.constructor name_option _ _ _) => *)
 (*       match name_option with *)
 (*       | Some name => match filter (vertex_has_name name) vertices with *)
 (*         | [:: v] => real_onnx_evaluator_recursive n user_inputs vertices v *)
@@ -928,7 +928,7 @@ Definition realSemantics : @RealNetworkSemantics syntax_inst R :=
 (* (*the computational graph, as built in onnx_evaluator*) *)
 (* Definition graph_vertices (graph : GraphProto) : list vertex := *)
 (*   match graph with *)
-(*   | GraphProto_constructor nodes _ initializers _ _ inputs _ _ _ _ => *)
+(*   | GraphProto.constructor nodes _ initializers _ _ inputs _ _ _ _ => *)
 (*     map node (rev nodes) ++ map input inputs ++ map tensor initializers *)
 (*   end. *)
 

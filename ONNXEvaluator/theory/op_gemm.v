@@ -112,7 +112,7 @@ The TensorProto must define it's values either in the float32 list or the raw_da
 *)
 Definition matrix_float32_of_tensor (t: TensorProto) : error_option (matrix float32) :=
   match t with
-  | TensorProto_constructor dims _ _ float32 _ _ _ _ _ raw_data _ _ _ _ _ =>
+  | TensorProto.constructor dims _ _ float32 _ _ _ _ _ raw_data _ _ _ _ _ =>
     match convert_dims dims with
     | Success (height, width) =>
       match float32 with
@@ -135,7 +135,7 @@ The TensorProto must define it's values either in the int32 list or the raw_data
 *)
 Definition matrix_int32_of_tensor (t: TensorProto) : error_option (matrix int32) :=
   match t with
-  | TensorProto_constructor dims _ _ _ int32 _ _ _ _ raw_data _ _ _ _ _ =>
+  | TensorProto.constructor dims _ _ _ int32 _ _ _ _ raw_data _ _ _ _ _ =>
     match convert_dims dims with
     | Success (height, width) =>
       match int32 with
@@ -158,7 +158,7 @@ The TensorProto must define it's values either in the int64 list or the raw_data
 *)
 Definition matrix_int64_of_tensor (t: TensorProto) : error_option (matrix int64) :=
   match t with
-  | TensorProto_constructor dims _ _ _ _ _ int64 _ _ raw_data _ _ _ _ _ =>
+  | TensorProto.constructor dims _ _ _ _ _ int64 _ _ raw_data _ _ _ _ _ =>
     match convert_dims dims with
     | Success (height, width) =>
       match int64 with
@@ -189,7 +189,7 @@ Definition tensor_of_matrix_float32 (m: matrix float32) : TensorProto :=
   let dim_2 := int64_of_Z (Z.of_nat (snd dims_tuple)) in
       let dims := [dim_1; dim_2] in
       let float_data := convert_to_row_major m in
-      TensorProto_constructor dims (Some (int32_of_Z 1%Z)) None float_data [] [] [] None None None [] None [] [] [].
+      TensorProto.constructor dims (Some (int32_of_Z 1%Z)) None float_data [] [] [] None None None [] None [] [] [].
 
 (*
 Converts a matrix which uses the int32 datatype into a TensorProto.
@@ -201,7 +201,7 @@ Definition tensor_of_matrix_int32 (m: matrix int32) : TensorProto :=
   let dim_2 := int64_of_Z (Z.of_nat (snd dims_tuple)) in
       let dims := [dim_1; dim_2] in
       let int_data := convert_to_row_major m in
-      TensorProto_constructor dims (Some (int32_of_Z 6%Z)) None [] int_data [] [] None None None [] None [] [] [].
+      TensorProto.constructor dims (Some (int32_of_Z 6%Z)) None [] int_data [] [] None None None [] None [] [] [].
 
 (*
 Converts a matrix which uses the int64 datatype into a TensorProto.
@@ -213,7 +213,7 @@ Definition tensor_of_matrix_int64 (m: matrix int64) : TensorProto :=
   let dim_2 := int64_of_Z (Z.of_nat (snd dims_tuple)) in
       let dims := [dim_1; dim_2] in
       let int_data := convert_to_row_major m in
-      TensorProto_constructor dims (Some (int32_of_Z 7%Z)) None [] [] [] int_data None None None [] None [] [] [].
+      TensorProto.constructor dims (Some (int32_of_Z 7%Z)) None [] [] [] int_data None None None [] None [] [] [].
 
 
 (*GEMM*)
@@ -247,11 +247,11 @@ Definition gemm' (A B C: TensorProto) (a: list AttributeProto) : error_option Te
   let (r2, transA) := r1 in
   let (alpha, beta) := r2 in
   match A with
-  | TensorProto_constructor dims_A data_type_A_option _ float32_A int32_A _ int64_A _ _ raw_data_A _ _ _ _ _ =>
+  | TensorProto.constructor dims_A data_type_A_option _ float32_A int32_A _ int64_A _ _ raw_data_A _ _ _ _ _ =>
   match B with
-  | TensorProto_constructor dims_B data_type_B_option _ float32_B int32_B _ int64_B _ _ raw_data_B _ _ _ _ _ =>
+  | TensorProto.constructor dims_B data_type_B_option _ float32_B int32_B _ int64_B _ _ raw_data_B _ _ _ _ _ =>
   match C with
-  | TensorProto_constructor dims_C data_type_C_option _ float32_C int32_C _ int64_C _ _ raw_data_C _ _ _ _ _ =>
+  | TensorProto.constructor dims_C data_type_C_option _ float32_C int32_C _ int64_C _ _ raw_data_C _ _ _ _ _ =>
 
     (*check for same datatype*)
     match data_type_A_option, data_type_B_option, data_type_C_option with
@@ -326,9 +326,9 @@ Definition gemm_two_inputs' (A B: TensorProto) (a: list AttributeProto) : error_
   let (r2, transA) := r1 in
   let (alpha, beta) := r2 in
   match A with
-  | TensorProto_constructor dims_A data_type_A_option _ float32_A int32_A _ int64_A _ _ raw_data_A _ _ _ _ _ =>
+  | TensorProto.constructor dims_A data_type_A_option _ float32_A int32_A _ int64_A _ _ raw_data_A _ _ _ _ _ =>
   match B with
-  | TensorProto_constructor dims_B data_type_B_option _ float32_B int32_B _ int64_B _ _ raw_data_B _ _ _ _ _ =>
+  | TensorProto.constructor dims_B data_type_B_option _ float32_B int32_B _ int64_B _ _ raw_data_B _ _ _ _ _ =>
 
     (*check for same datatype*)
     match data_type_A_option, data_type_B_option with

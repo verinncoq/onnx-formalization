@@ -47,16 +47,16 @@ Definition directed_edge_onnx_model (n1 n2: vertex) : Prop :=
 
   | node node1, node node2 =>
     match node1, node2 with
-    | NodeProto_constructor _ outputs _ _ _ _ _ _ _ _,
-      NodeProto_constructor inputs _ _ _ _ _ _ _ _ _ =>
+    | NodeProto.constructor _ outputs _ _ _ _ _ _ _ _,
+      NodeProto.constructor inputs _ _ _ _ _ _ _ _ _ =>
       begins_with_same_string outputs inputs
     end
   | node node1, tensor tensor2 => False (*There cannot be a directed edge from a node to an initializer*)
   | node node1, input input2 => False (*There cannot be a directed edge from a node to an input*)
   | node node1, output output2 =>
     match node1, output2 with
-    | NodeProto_constructor _ outputs _ _ _ _ _ _ _ _,
-      ValueInfoProto_constructor name_option _ _ _ =>
+    | NodeProto.constructor _ outputs _ _ _ _ _ _ _ _,
+      ValueInfoProto.constructor name_option _ _ _ =>
       match name_option with
       | Some name => In name outputs
       | None => False
@@ -65,8 +65,8 @@ Definition directed_edge_onnx_model (n1 n2: vertex) : Prop :=
 
   | tensor tensor1, node node2 =>
     match tensor1, node2 with
-    | TensorProto_constructor _ _ _ _ _ _ _ name_option _ _ _ _ _ _ _,
-      NodeProto_constructor inputs _ _ _ _ _ _ _ _ _ =>
+    | TensorProto.constructor _ _ _ _ _ _ _ name_option _ _ _ _ _ _ _,
+      NodeProto.constructor inputs _ _ _ _ _ _ _ _ _ =>
       match name_option with
       | Some name => (*In name inputs*)
         (*according to ONNX, this should be correct. But the verification model handels it like this*)
@@ -77,8 +77,8 @@ Definition directed_edge_onnx_model (n1 n2: vertex) : Prop :=
   | tensor tensor1, tensor tensor2 => False (*There cannot be a directed edge from an initializer to an initializer*)
   | tensor tensor1, input input2 =>
     match tensor1, input2 with
-    | TensorProto_constructor _ _ _ _ _ _ _ tensor_name_option _ _ _ _ _ _ _,
-      ValueInfoProto_constructor input_name_option _ _ _ =>
+    | TensorProto.constructor _ _ _ _ _ _ _ tensor_name_option _ _ _ _ _ _ _,
+      ValueInfoProto.constructor input_name_option _ _ _ =>
       match tensor_name_option, input_name_option with
       | Some tensor_name, Some input_name => tensor_name = input_name
       | _, _ => False
@@ -86,8 +86,8 @@ Definition directed_edge_onnx_model (n1 n2: vertex) : Prop :=
     end
   | tensor tensor1, output output2 =>
     match tensor1, output2 with
-    | TensorProto_constructor _ _ _ _ _ _ _ tensor_name_option _ _ _ _ _ _ _,
-      ValueInfoProto_constructor output_name_option _ _ _ =>
+    | TensorProto.constructor _ _ _ _ _ _ _ tensor_name_option _ _ _ _ _ _ _,
+      ValueInfoProto.constructor output_name_option _ _ _ =>
       match tensor_name_option, output_name_option with
       | Some tensor_name, Some output_name => tensor_name = output_name
       | _, _ => False
@@ -96,8 +96,8 @@ Definition directed_edge_onnx_model (n1 n2: vertex) : Prop :=
 
   | input input1, node node2 =>
     match input1, node2 with
-    | ValueInfoProto_constructor name_option _ _ _,
-      NodeProto_constructor _ inputs _ _ _ _ _ _ _ _ =>
+    | ValueInfoProto.constructor name_option _ _ _,
+      NodeProto.constructor _ inputs _ _ _ _ _ _ _ _ =>
       match name_option with
       | Some name => In name inputs
       | None => False
@@ -107,8 +107,8 @@ Definition directed_edge_onnx_model (n1 n2: vertex) : Prop :=
   | input input1, input input2 => False (*There cannot be a directed edge from an input to an input*)
   | input input1, output output2 =>
     match input1, output2 with
-    | ValueInfoProto_constructor input_name_option _ _ _,
-      ValueInfoProto_constructor output_name_option _ _ _ =>
+    | ValueInfoProto.constructor input_name_option _ _ _,
+      ValueInfoProto.constructor output_name_option _ _ _ =>
       match input_name_option, output_name_option with
       | Some input_name, Some output_name => input_name = output_name
       | _, _ => False
@@ -255,7 +255,7 @@ Lemma convert_node_returns_relu_or_gemm:
   convert_NodeProto_to_NNPremodel n = Success nnseq ->
   (exists inp out, nnseq = NNPremodel_ReLu inp out) \/
   (exists inp out w b a1 a2, nnseq = NNPremodel_Linear inp out w b a1 a2).
-Proof. intros. unfold convert_NodeProto_to_NNPremodel in H. destruct n. destruct NodeProto_op_type.
+Proof. intros. unfold convert_NodeProto_to_NNPremodel in H. destruct n. destruct op_type.
 - destruct (get_op_type s).
   + left. apply convert_relu_returns_relu in H. apply H.
   + right. apply convert_gemm_returns_gemm in H. apply H.
@@ -265,24 +265,24 @@ Qed.
 
 Lemma convert_valueInfo_returns_output:
   forall (meta : list StringStringEntryProto) (doc: option string) (name: string) (type: option TypeProto) (nnseq: NNPremodel),
-  convert_ValueInfoProto_to_NNPremodel_Output (ValueInfoProto_constructor (Some name) type doc meta) = Success nnseq ->
+  convert_ValueInfoProto_to_NNPremodel_Output (ValueInfoProto.constructor (Some name) type doc meta) = Success nnseq ->
   exists dim, nnseq = NNPremodel_Output name dim.
 Proof. intros. unfold convert_ValueInfoProto_to_NNPremodel_Output in H.
   destruct type. destruct t. destruct TypeProto_value_TypeProto. destruct v.
-  destruct TypeProto_denotation. destruct t. destruct Tensor_TypeProto_elem_type. destruct Tensor_TypeProto_shape. destruct t.
+  destruct denotation. destruct t. destruct elem_type. destruct shape. destruct t.
   destruct (list_error_option_to_error_option_list
-        (map Dimension_TensorShapeProto_to_int64 TensorShapeProto_dim)).
+        (map Dimension_TensorShapeProto_to_int64 dim)).
   destruct (filter not_one l).
   all: inversion H.
   all: eauto.
   destruct l0. destruct (Z_of_int64 i0).
-  all: inversion H. eauto. destruct Tensor_TypeProto_shape. destruct t. 
+  all: inversion H. eauto. destruct shape. destruct t. 
   destruct (list_error_option_to_error_option_list
-         (map Dimension_TensorShapeProto_to_int64 TensorShapeProto_dim)).
+         (map Dimension_TensorShapeProto_to_int64 dim)).
   destruct (filter not_one l). inversion H2. eauto. destruct l0. destruct (Z_of_int64 i).
-  all: inversion H. eauto. destruct t. destruct Tensor_TypeProto_shape. destruct t.
+  all: inversion H. eauto. destruct t. destruct shape. destruct t.
   destruct (list_error_option_to_error_option_list
-         (map Dimension_TensorShapeProto_to_int64 TensorShapeProto_dim)).
+         (map Dimension_TensorShapeProto_to_int64 dim)).
   destruct (filter not_one l). inversion H3. eauto. destruct l0. destruct (Z_of_int64 i).
   all: inversion H. eauto.
   Qed.
@@ -305,7 +305,7 @@ Lemma convert_tensor_returns_matrix_or_vector:
   (o4: option int32)
   (l7: list int64)
   (nnseq: NNPremodel),
-  convert_TensorProto_to_NNPremodel (TensorProto_constructor l7 o4 o3 l6 l5 l4 l3 (Some s7) o1 o0 l2 o l1 l0 l) =
+  convert_TensorProto_to_NNPremodel (TensorProto.constructor l7 o4 o3 l6 l5 l4 l3 (Some s7) o1 o0 l2 o l1 l0 l) =
   Success nnseq ->
   (exists n1 n2 s0, nnseq = NNPremodel_initializer_matrix s7 n1 n2 s0) \/
   (exists n s0, nnseq = NNPremodel_initializer_vector s7 n s0).
@@ -370,7 +370,7 @@ Theorem node_linear_input_link: forall
   (s s0 s1 : string)
   (s2 : option string)
   (s3 s4: string),
-  (convert_vertex_to_NNPremodel (node (NodeProto_constructor l3 l2 o3 o2 o1 o0 l1 o l0 l)) =
+  (convert_vertex_to_NNPremodel (node (NodeProto.constructor l3 l2 o3 o2 o1 o0 l1 o l0 l)) =
   Success (NNPremodel_Linear s s0 s1 s2 s3 s4)) ->
   match s2 with
   | Some s2value => l3 = s::s1::s2value::[]
@@ -476,7 +476,7 @@ Theorem node_relu_input_link: forall
   (o o0 o1 o2 o3 : option string)
   (l2 l3 : list string)
   (s s0: string),
-  (convert_vertex_to_NNPremodel (node (NodeProto_constructor l3 l2 o3 o2 o1 o0 l1 o l0 l)) =
+  (convert_vertex_to_NNPremodel (node (NodeProto.constructor l3 l2 o3 o2 o1 o0 l1 o l0 l)) =
   Success (NNPremodel_ReLu s s0)) ->
   l3 = [s].
 Proof. intros. simpl in H. destruct o2.
@@ -534,7 +534,7 @@ Theorem node_linear_output_link: forall
   (s s0 s1 : string)
   (s2 : option string)
   (s3 s4: string),
-  (convert_vertex_to_NNPremodel (node (NodeProto_constructor l3 l2 o3 o2 o1 o0 l1 o l0 l)) =
+  (convert_vertex_to_NNPremodel (node (NodeProto.constructor l3 l2 o3 o2 o1 o0 l1 o l0 l)) =
   Success (NNPremodel_Linear s s0 s1 s2 s3 s4)) ->
   l2 = [s0].
 Proof. intros. simpl in H. destruct o2.
@@ -590,7 +590,7 @@ Theorem node_relu_output_link: forall
   (o o0 o1 o2 o3 : option string)
   (l2 l3 : list string)
   (s s0: string),
-  (convert_vertex_to_NNPremodel (node (NodeProto_constructor l3 l2 o3 o2 o1 o0 l1 o l0 l)) =
+  (convert_vertex_to_NNPremodel (node (NodeProto.constructor l3 l2 o3 o2 o1 o0 l1 o l0 l)) =
   Success (NNPremodel_ReLu s s0)) ->
   l2 = [s0].
 Proof. intros. simpl in H. destruct o2.
@@ -658,7 +658,7 @@ Theorem tensor_matrix_link: forall
   (l7: list int64)
   (n n0: nat)
   (s0: (nat -> nat -> string)),
-  convert_TensorProto_to_NNPremodel (TensorProto_constructor l7 o4 o3 l6 l5 l4 l3 (Some s7) o1 o0 l2 o l1 l0 l) =
+  convert_TensorProto_to_NNPremodel (TensorProto.constructor l7 o4 o3 l6 l5 l4 l3 (Some s7) o1 o0 l2 o l1 l0 l) =
   Success (NNPremodel_initializer_matrix s n n0 s0) ->
   s7 = s.
 Proof. intros. simpl in H. 
@@ -723,7 +723,7 @@ Theorem tensor_vector_link: forall
   (l7: list int64)
   (n: nat)
   (s0: (nat -> string)),
-  convert_TensorProto_to_NNPremodel (TensorProto_constructor l7 o4 o3 l6 l5 l4 l3 (Some s7) o1 o0 l2 o l1 l0 l) =
+  convert_TensorProto_to_NNPremodel (TensorProto.constructor l7 o4 o3 l6 l5 l4 l3 (Some s7) o1 o0 l2 o l1 l0 l) =
   Success (NNPremodel_initializer_vector s n s0) ->
   s7 = s.
 Proof. intros. simpl in H. 
@@ -782,19 +782,19 @@ Theorem output_link: forall
   (o6: option TypeProto)
   (s3 s1: string)
   (n1: nat),
-  convert_ValueInfoProto_to_NNPremodel_Output (ValueInfoProto_constructor (Some s3) o6 o5 l8) =
+  convert_ValueInfoProto_to_NNPremodel_Output (ValueInfoProto.constructor (Some s3) o6 o5 l8) =
   Success (NNPremodel_Output s1 n1) ->
   s1 = s3.
 Proof. intros. simpl in H. destruct o6. destruct t. destruct TypeProto_value_TypeProto. destruct v. destruct t.
-  destruct TypeProto_denotation. destruct Tensor_TypeProto_shape. destruct t.
+  destruct denotation. destruct shape. destruct t.
   destruct (list_error_option_to_error_option_list
-    (map Dimension_TensorShapeProto_to_int64 TensorShapeProto_dim)).
+    (map Dimension_TensorShapeProto_to_int64 dim)).
   destruct (filter not_one l). all: inversion H.
   - reflexivity.
   - destruct l0. destruct (Z_of_int64 i). all: inversion H. inversion H1. reflexivity.
-  - destruct Tensor_TypeProto_shape. destruct t.
+  - destruct shape. destruct t.
     destruct (list_error_option_to_error_option_list
-         (map Dimension_TensorShapeProto_to_int64 TensorShapeProto_dim)).
+         (map Dimension_TensorShapeProto_to_int64 dim)).
     destruct (filter not_one l). inversion H1. all: try reflexivity.
     destruct l0. destruct (Z_of_int64 i). inversion H1. inversion H1. all: try reflexivity.
     all: inversion H1.
@@ -832,7 +832,7 @@ Proof. intros v1 v2 n1 n2 H1 H2 ISO. destruct v1.
         +++ (*interesting: v1 and v2 are node, n1 and n2 are Linear*)
             simpl in ISO. destruct n. destruct n0. simpl.
             apply node_linear_output_link in H1. apply node_linear_input_link in H2.
-            rewrite H1 in ISO. simpl in ISO. destruct NodeProto_device_configurations0. destruct o0. 
+            rewrite H1 in ISO. simpl in ISO. destruct device_configurations0. destruct o0. 
             -- rewrite H2 in ISO. rewrite ISO. reflexivity.
             -- rewrite H2 in ISO. rewrite ISO. reflexivity.
             -- destruct o0.
@@ -841,7 +841,7 @@ Proof. intros v1 v2 n1 n2 H1 H2 ISO. destruct v1.
         +++ (*interesting: v1 and v2 are node, n1 is Linear, n2 is ReLu*)
             simpl in ISO. destruct n. destruct n0. simpl.
             apply node_linear_output_link in H1. apply node_relu_input_link in H2.
-            rewrite H1 in ISO. simpl in ISO. destruct NodeProto_device_configurations0. all: try inversion ISO.
+            rewrite H1 in ISO. simpl in ISO. destruct device_configurations0. all: try inversion ISO.
             inversion H2. rewrite H2 in ISO. rewrite <- ISO. reflexivity.
             rewrite H2 in ISO. rewrite ISO. reflexivity.
       ++ simpl in ISO. inversion ISO.
@@ -879,13 +879,13 @@ Proof. intros v1 v2 n1 n2 H1 H2 ISO. destruct v1.
         +++ (*interesting: v1 and v2 are node, n1 is ReLu, n2 is Linear*)
             simpl in ISO. destruct n. destruct n0. simpl.
             apply node_relu_output_link in H1. apply node_linear_input_link in H2.
-            rewrite H1 in ISO. simpl in ISO. destruct NodeProto_device_configurations0. all: try inversion ISO.
+            rewrite H1 in ISO. simpl in ISO. destruct device_configurations0. all: try inversion ISO.
             all: match goal with [ H2 : context [match ?x with Some _ => _ | None => _ end] |- _ ] => destruct x end.
             all: rewrite H2 in ISO. all: simpl in ISO. all: exact ISO.
         +++ (*interesting: v1 and v2 are node, n1 and n2 are ReLu*)
             simpl in ISO. destruct n. destruct n0. simpl.
             apply node_relu_output_link in H1. apply node_relu_input_link in H2.
-            rewrite H1 in ISO. simpl in ISO. destruct NodeProto_device_configurations0. all: try inversion ISO.
+            rewrite H1 in ISO. simpl in ISO. destruct device_configurations0. all: try inversion ISO.
             inversion H2. rewrite H2 in ISO. rewrite ISO. reflexivity.
             rewrite H2 in ISO. rewrite ISO. reflexivity.
       ++ simpl in ISO. inversion ISO.

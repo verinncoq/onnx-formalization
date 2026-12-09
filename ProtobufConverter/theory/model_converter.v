@@ -22,7 +22,7 @@ Definition convert_enum_labels (labels: list TypeLabelPair) : string := fold_lef
 Definition convert_oneof_label (name: string) (t: TypeLabelPair) : string :=
   let type := match t with | typelabelpair type label => type end in
   let label := match t with | typelabelpair type label => label end in
-  "| " ++ label ++ "_" ++ name ++ ": " ++ (convert_type type) ++ " -> " ++ add_linefeed name.
+  "| " ++ label ++ ": " ++ (convert_type type) ++ " -> " ++ add_linefeed name.
 
 (*converts the list argument of an oneof-Structure into constructors with one argument (with <type> as it's type)*)
 Definition convert_oneof_labels (name: string) (labels: list TypeLabelPair) : string :=
@@ -32,8 +32,10 @@ Definition convert_oneof_labels (name: string) (labels: list TypeLabelPair) : st
 
 Definition convert_field (name : string) (field : Field) : string :=
   match field with
-  | optional (typelabelpair type label) => (if label =? "" then name ++ "_" ++ type else name ++ "_" ++ label) ++ " : option " ++ (convert_type type) ++ ";"
-  | repeated (typelabelpair type label) => (if label =? "" then name ++ "_" ++ type else name ++ "_" ++ label) ++ " : list " ++ (convert_type type) ++ ";"
+  | optional (typelabelpair type label) => (if label =? "" then name ++ "_" ++ type else
+                                           if label =? "end" then name ++ "_" ++ label else label) ++ " : option " ++ (convert_type type) ++ ";"
+  | repeated (typelabelpair type label) => (if label =? "" then name ++ "_" ++ type else
+                                             if label =? "end" then name ++ "_" ++ label else label) ++ " : list " ++ (convert_type type) ++ ";"
   end.
 
 (* Definition convert_field (field: Field) : string := *)
@@ -53,22 +55,25 @@ message  Maps this functions recursively on all the Structures in the <list stru
 Fixpoint convert_structure (structure: Structure) : string :=
   match structure with
   | enum name labels => 
-    add_linefeed"" ++
-    "Inductive " ++ name ++ add_linefeed " :=" ++
-    convert_enum_labels labels ++
-    add_linefeed "."
+    add_linefeed"" ++ "Inductive " ++ name
+      ++ add_linefeed " :=" ++
+      convert_enum_labels labels ++
+      add_linefeed "."
   | oneof name labels =>
-    add_linefeed"" ++
-    "Inductive " ++ name ++ add_linefeed " :=" ++
-    convert_oneof_labels name labels ++
-    add_linefeed "."
+      add_linefeed"" ++ "Module " ++ name ++ ". Inductive " ++ name ++
+        add_linefeed " :=" ++
+        convert_oneof_labels name labels ++
+        add_linefeed "." ++ "End " ++ name ++ ". Abbreviation " ++
+        name ++ " := " ++ name ++ "." ++ name ++ add_linefeed "."
   | message name before after =>
       add_linefeed (fold_left append (map convert_structure before) "") ++
-        (* "Inductive " ++ name ++ add_linefeed " :=" ++ (add_linefeed ("| " ++ name ++ "_constructor: ")) ++ *)
+        "Module " ++ name ++ ". " ++
+        (* "Inductive " ++ name ++ add_linefeed " :=" ++ (add_linefeed ("| " ++ name ++ ".constructor: ")) ++ *)
 
-        "Inductive " ++ name ++ add_linefeed " := " ++ (add_linefeed (name ++ "_constructor {")) ++
+        "Inductive " ++ name ++ " := " ++ add_linefeed "constructor {" ++
       fold_left append (map add_linefeed (map (convert_field name) after)) "" ++
-      add_linefeed "}."
+      "}. End " ++ name ++ ". Abbreviation " ++ name ++
+      " := " ++ name ++ "." ++ name ++ add_linefeed "."
   end.
 
 (*Applies convert_structure on all structures, adding all the necessary imports*)

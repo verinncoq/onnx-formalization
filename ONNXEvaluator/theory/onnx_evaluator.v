@@ -21,7 +21,7 @@ Fixpoint Inb (s: string) (l: list string) : bool :=
 (*computes wether a tensor has a given name*)
 Definition tensor_has_name (name: string) (t: TensorProto) : bool :=
   match t with
-  | TensorProto_constructor _ _ _ _ _ _ _ name_t_option _ _ _ _ _ _ _ => 
+  | TensorProto.constructor _ _ _ _ _ _ _ name_t_option _ _ _ _ _ _ _ => 
     match name_t_option with
     | Some name_t => eqb name name_t
     | None => false
@@ -34,18 +34,18 @@ The Type <vertex> is defined <in onnx_model_to_premodel>.
 *)
 Definition vertex_has_name (name: string) (v: vertex) : bool :=
   match v with
-  | node (NodeProto_constructor _ outputs _ _ _ _ _ _ _ _) => Inb name outputs
-  | tensor (TensorProto_constructor _ _ _ _ _ _ _ name_t_option _ _ _ _ _ _ _) => 
+  | node (NodeProto.constructor _ outputs _ _ _ _ _ _ _ _) => Inb name outputs
+  | tensor (TensorProto.constructor _ _ _ _ _ _ _ name_t_option _ _ _ _ _ _ _) => 
     match name_t_option with
     | Some name_t => eqb name name_t
     | None => false
     end
-  | input (ValueInfoProto_constructor name_v_option _ _ _) => 
+  | input (ValueInfoProto.constructor name_v_option _ _ _) => 
     match name_v_option with
     | Some name_v => eqb name name_v
     | None => false
     end
-  | output (ValueInfoProto_constructor name_v_option _ _ _) => 
+  | output (ValueInfoProto.constructor name_v_option _ _ _) => 
     match name_v_option with
     | Some name_v => eqb name name_v
     | None => false
@@ -72,7 +72,7 @@ Fixpoint onnx_evaluator_recursive (depth: nat) (user_inputs: list TensorProto) (
   | S n => (*check the type of the vertex to be evaluated*)
     match evaluate with
     (*Node: check op_type and compute it if possible*)
-    | node (NodeProto_constructor node_inputs node_outputs _ op_type _ _ attributes _ _ _) => match op_type with
+    | node (NodeProto.constructor node_inputs node_outputs _ op_type _ _ attributes _ _ _) => match op_type with
       | Some s => 
         if eqb s """Gemm""" then 
           match node_inputs with (*check input amount*)
@@ -133,7 +133,7 @@ Fixpoint onnx_evaluator_recursive (depth: nat) (user_inputs: list TensorProto) (
     | tensor t => Success t
 
     (*Input: search in user_inputs for tensor with same name, if exactly one found: return it*)
-    | input (ValueInfoProto_constructor name_option _ _ _) =>
+    | input (ValueInfoProto.constructor name_option _ _ _) =>
       match name_option with
       | Some name => match filter (tensor_has_name name) user_inputs with
         | [user_input] => Success user_input
@@ -143,7 +143,7 @@ Fixpoint onnx_evaluator_recursive (depth: nat) (user_inputs: list TensorProto) (
       end
 
     (*Output: search in vertices for vertex with same name, if exactly one found: evaluate it*)
-    | output (ValueInfoProto_constructor name_option _ _ _) =>
+    | output (ValueInfoProto.constructor name_option _ _ _) =>
       match name_option with
       | Some name => match filter (vertex_has_name name) vertices with
         | [v] => onnx_evaluator_recursive n user_inputs vertices v
@@ -158,14 +158,14 @@ Fixpoint onnx_evaluator_recursive (depth: nat) (user_inputs: list TensorProto) (
 (*Calls the recursive implementation of the onnx_evaluator on a model's graph*)
 Definition onnx_evaluator (model: ModelProto) (user_inputs: list TensorProto) : error_option (list TensorProto) :=
   match model with
-  | ModelProto_constructor _ opset _ _ _ _ _ graph_option _ _ _ _ =>
+  | ModelProto.constructor _ opset _ _ _ _ _ graph_option _ _ _ _ =>
       match opset with
-      | [(OperatorSetIdProto_constructor _ (Some v))] =>
+      | [(OperatorSetIdProto.constructor _ (Some v))] =>
           if int64_eq v (int64_of_Z 23) then
           match graph_option with
           | Some graph =>
               match graph with
-              | GraphProto_constructor nodes _ initializers _ _ inputs outputs _ _ _ =>
+              | GraphProto.constructor nodes _ initializers _ _ inputs outputs _ _ _ =>
                   let vertices := (map (fun x => node x) (rev nodes)) ++ (map (fun x => input x) inputs) ++ (map (fun x => tensor x) initializers) in
                   let evaluate := onnx_evaluator_recursive (S (length vertices)) user_inputs vertices in
                   let output_vertices := map (fun x => output x) outputs in

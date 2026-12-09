@@ -58,9 +58,9 @@ Definition storage_of (data_type : option int32) : tensor_storage :=
  default. **)
 Definition canon_tensor (t : TensorProto) : TensorProto :=
   match t with
-  | TensorProto_constructor dims dt _ fd i32d sd i64d _ _ _ _ _ dd u64d _ =>
+  | TensorProto.constructor dims dt _ fd i32d sd i64d _ _ _ _ _ dd u64d _ =>
       let mk fd i32d sd i64d dd u64d :=
-        TensorProto_constructor dims dt None fd i32d sd i64d None None None nil None dd u64d nil in
+        TensorProto.constructor dims dt None fd i32d sd i64d None None None nil None dd u64d nil in
       match storage_of dt with
       | FloatStorage  => mk fd  nil  nil nil  nil nil
       | Int32Storage  => mk nil i32d nil nil  nil nil

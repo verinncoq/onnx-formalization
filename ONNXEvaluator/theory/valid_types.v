@@ -33,7 +33,7 @@ Definition is_neg_int32 (i: int32) : bool :=
 
 Definition get_int32 (X : TensorProto) : error_option (list int32) :=
   match X with
-  | TensorProto_constructor _ _ _ _ int32 _ _ _ _ raw_data _ _ _ _ _ =>
+  | TensorProto.constructor _ _ _ _ int32 _ _ _ _ raw_data _ _ _ _ _ =>
       match int32 with
       | nil =>
           match raw_data with
@@ -47,7 +47,7 @@ Definition get_int32 (X : TensorProto) : error_option (list int32) :=
 
 Definition int32_to_tensor (dims : list int64) (int_data : list int32)
   : TensorProto :=
-  TensorProto_constructor dims (Some (int32_of_Z 6%Z)) None nil int_data nil nil
+  TensorProto.constructor dims (Some (int32_of_Z 6%Z)) None nil int_data nil nil
     None None None nil None nil nil nil.
 
 Definition int32_of_float32 (x : float32) : option int32 :=
@@ -76,7 +76,7 @@ Definition is_neg_int64 (i: int64) : bool :=
 
 Definition get_int64 (X : TensorProto) : error_option (list int64) :=
   match X with
-  | TensorProto_constructor _ _ _ _ _ _ int64 _ _ raw_data _ _ _ _ _ =>
+  | TensorProto.constructor _ _ _ _ _ _ int64 _ _ raw_data _ _ _ _ _ =>
       match int64 with
       | nil =>
           match raw_data with
@@ -90,7 +90,7 @@ Definition get_int64 (X : TensorProto) : error_option (list int64) :=
 
 Definition int64_to_tensor (dims : list int64) (int_data : list int64)
   : TensorProto :=
-  TensorProto_constructor dims (Some (int32_of_Z 7%Z)) None nil nil nil int_data
+  TensorProto.constructor dims (Some (int32_of_Z 7%Z)) None nil nil nil int_data
                           None None None nil None nil nil nil.
 
 Definition int64_of_float32 (x : float32) : option int64 :=
@@ -130,7 +130,7 @@ Definition is_neg_f32 (f: float32) : bool :=
 
 Definition get_float32 (X : TensorProto) : error_option (list float32) :=
   match X with
-  | TensorProto_constructor _ _ _ float32 _ _ _ _ _ raw_data _ _ _ _ _ =>
+  | TensorProto.constructor _ _ _ float32 _ _ _ _ _ raw_data _ _ _ _ _ =>
       match float32 with
       | nil =>
           match raw_data with
@@ -144,7 +144,7 @@ Definition get_float32 (X : TensorProto) : error_option (list float32) :=
 
 Definition float32_to_tensor (dims : list int64) (float_data : list float32)
   : TensorProto :=
-  TensorProto_constructor dims (Some (int32_of_Z 1%Z)) None float_data nil nil nil
+  TensorProto.constructor dims (Some (int32_of_Z 1%Z)) None float_data nil nil nil
                           None None None nil None nil nil nil.
 
 

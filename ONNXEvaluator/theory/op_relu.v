@@ -49,7 +49,7 @@ From ONNXFormalization.ONNXConverter Require Export bytes_converter.
   kept for comparison; the evaluator uses [relu] below.*)
 Definition relu_old (X: TensorProto) : error_option TensorProto :=
   match X with
-  | TensorProto_constructor dims data_type_option _ float32 int32 _ int64 _ _ raw_data _ _ _ _ _ =>
+  | TensorProto.constructor dims data_type_option _ float32 int32 _ int64 _ _ raw_data _ _ _ _ _ =>
     match data_type_option with
     | Some data_type =>
       match Z_of_int32 data_type with
@@ -62,14 +62,14 @@ Definition relu_old (X: TensorProto) : error_option TensorProto :=
             match float32_of_bytes bytes with
             | Success floats =>
               let relu := map relu_float32 floats in
-              Success (TensorProto_constructor dims (Some (int32_of_Z 1%Z)) None relu [] [] [] None None None [] None [] [] [])
+              Success (TensorProto.constructor dims (Some (int32_of_Z 1%Z)) None relu [] [] [] None None None [] None [] [] [])
             | Error e => Error e
             end
           | None => Error "TensorProto with type float32 must either have non-empty float_data or non-empty raw_data"
           end
         | floats =>
         let relu := map relu_float32 floats in
-        Success (TensorProto_constructor dims (Some (int32_of_Z 1%Z)) None relu [] [] [] None None None [] None [] [] [])
+        Success (TensorProto.constructor dims (Some (int32_of_Z 1%Z)) None relu [] [] [] None None None [] None [] [] [])
         end
 
       | 6%Z => (*int32*)
@@ -80,14 +80,14 @@ Definition relu_old (X: TensorProto) : error_option TensorProto :=
             match int32_of_bytes bytes with
             | Success ints =>
               let relu := map relu_int32 ints in
-              Success (TensorProto_constructor dims (Some (int32_of_Z 6%Z)) None [] relu [] [] None None None [] None [] [] [])
+              Success (TensorProto.constructor dims (Some (int32_of_Z 6%Z)) None [] relu [] [] None None None [] None [] [] [])
             | Error e => Error e
             end
           | None => Error "TensorProto with type int32 must either have non-empty int32_data or non-empty raw_data"
           end
         | ints =>
         let relu := map relu_int32 ints in
-        Success (TensorProto_constructor dims (Some (int32_of_Z 6%Z)) None [] relu [] [] None None None [] None [] [] [])
+        Success (TensorProto.constructor dims (Some (int32_of_Z 6%Z)) None [] relu [] [] None None None [] None [] [] [])
         end
 
       | 7%Z => (*int64*)
@@ -98,14 +98,14 @@ Definition relu_old (X: TensorProto) : error_option TensorProto :=
             match int64_of_bytes bytes with
             | Success ints =>
               let relu := map relu_int64 ints in
-              Success (TensorProto_constructor dims (Some (int32_of_Z 7%Z))  None [] [] [] relu None None None [] None [] [] [])
+              Success (TensorProto.constructor dims (Some (int32_of_Z 7%Z))  None [] [] [] relu None None None [] None [] [] [])
             | Error e => Error e
             end
           | None => Error "TensorProto with type int64 must either have non-empty int_data or non-empty raw_data"
           end
         | ints =>
         let relu := map relu_int64 ints in
-        Success (TensorProto_constructor dims (Some (int32_of_Z 7%Z))  None [] [] [] relu None None None [] None [] [] [])
+        Success (TensorProto.constructor dims (Some (int32_of_Z 7%Z))  None [] [] [] relu None None None [] None [] [] [])
         end
       | _ => Error "ReLU: Tensor Datatype must either be float32, int32 or int64"
       end

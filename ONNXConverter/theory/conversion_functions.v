@@ -39,7 +39,7 @@ match key_option with
 let value_option := option_list_handler int64_of_string (map getFirstChildValue (grabAll [] "value" t)) "failed to convert value to correct type (int64)" in
 match value_option with
 | Success value =>
-Success (IntIntListEntryProto_constructor
+Success (IntIntListEntryProto.constructor
 key
 value
 )
@@ -51,13 +51,13 @@ end
 Definition convert_dim_SimpleShardedDimProto (t: tree) : error_option dim_SimpleShardedDimProto :=
 match (grab_value (map list_ascii_of_string ["dim_value"]) t) with
 | Some la => match int64_of_string la with
-| Some found => Success (dim_value_dim_SimpleShardedDimProto found)
+| Some found => Success (dim_SimpleShardedDimProto.dim_value found)
 | None => Error "failed to convert dim_value to correct type (int64)"
 end
 | None =>
 match (grab_value (map list_ascii_of_string ["dim_param"]) t) with
 | Some la => match (fun x => Some (string_of_list_ascii x)) la with
-| Some found => Success (dim_param_dim_SimpleShardedDimProto found)
+| Some found => Success (dim_SimpleShardedDimProto.dim_param found)
 | None => Error "failed to convert dim_param to correct type (string)"
 end
 | None =>
@@ -72,7 +72,7 @@ match e_option with
 let num_shards_option := option_option_handler int64_of_string (grab_value (map list_ascii_of_string ["num_shards"]) t) "failed to convert num_shards to correct type (int64)" in
 match num_shards_option with
 | Success num_shards =>
-Success (SimpleShardedDimProto_constructor
+Success (SimpleShardedDimProto.constructor
 e
 num_shards
 )
@@ -91,7 +91,7 @@ match num_devices_option with
 let device_option := option_list_handler (fun x => Some (string_of_list_ascii x)) (map getFirstChildValue (grabAll [] "device" t)) "failed to convert device to correct type (string)" in
 match device_option with
 | Success device =>
-Success (DeviceConfigurationProto_constructor
+Success (DeviceConfigurationProto.constructor
 name
 num_devices
 device
@@ -110,7 +110,7 @@ match key_option with
 let value_option := option_option_handler (fun x => Some (string_of_list_ascii x)) (grab_value (map list_ascii_of_string ["value"]) t) "failed to convert value to correct type (string)" in
 match value_option with
 | Success value =>
-Success (StringStringEntryProto_constructor
+Success (StringStringEntryProto.constructor
 key
 value
 )
@@ -126,7 +126,7 @@ match tensor_name_option with
 let quant_parameter_tensor_names_option := error_option_list_handler convert_StringStringEntryProto (grabAll [] "quant_parameter_tensor_names" t) in
 match quant_parameter_tensor_names_option with
 | Success quant_parameter_tensor_names =>
-Success (TensorAnnotation_constructor
+Success (TensorAnnotation.constructor
 tensor_name
 quant_parameter_tensor_names
 )
@@ -174,7 +174,7 @@ match begin_option with
 let _end_option := option_option_handler int64_of_string (grab_value (map list_ascii_of_string ["end"]) t) "failed to convert _end to correct type (int64)" in
 match _end_option with
 | Success _end =>
-Success (Segment_TensorProto_constructor
+Success (Segment_TensorProto.constructor
 begin
 _end
 )
@@ -239,7 +239,7 @@ match uint64_data_option with
 let metadata_props_option := error_option_list_handler convert_StringStringEntryProto (grabAll [] "metadata_props" t) in
 match metadata_props_option with
 | Success metadata_props =>
-Success (TensorProto_constructor
+Success (TensorProto.constructor
 dims
 data_type
 segment
@@ -297,7 +297,7 @@ match indices_option with
 let dims_option := option_list_handler int64_of_string (map getFirstChildValue (grabAll [] "dims" t)) "failed to convert dims to correct type (int64)" in
 match dims_option with
 | Success dims =>
-Success (SparseTensorProto_constructor
+Success (SparseTensorProto.constructor
 values
 indices
 dims
@@ -312,13 +312,13 @@ end
 Definition convert_value_Dimension_TensorShapeProto (t: tree) : error_option value_Dimension_TensorShapeProto :=
 match (grab_value (map list_ascii_of_string ["dim_value"]) t) with
 | Some la => match int64_of_string la with
-| Some found => Success (dim_value_value_Dimension_TensorShapeProto found)
+| Some found => Success (value_Dimension_TensorShapeProto.dim_value found)
 | None => Error "failed to convert dim_value to correct type (int64)"
 end
 | None =>
 match (grab_value (map list_ascii_of_string ["dim_param"]) t) with
 | Some la => match (fun x => Some (string_of_list_ascii x)) la with
-| Some found => Success (dim_param_value_Dimension_TensorShapeProto found)
+| Some found => Success (value_Dimension_TensorShapeProto.dim_param found)
 | None => Error "failed to convert dim_param to correct type (string)"
 end
 | None =>
@@ -333,7 +333,7 @@ match e_option with
 let denotation_option := option_option_handler (fun x => Some (string_of_list_ascii x)) (grab_value (map list_ascii_of_string ["denotation"]) t) "failed to convert denotation to correct type (string)" in
 match denotation_option with
 | Success denotation =>
-Success (Dimension_TensorShapeProto_constructor
+Success (Dimension_TensorShapeProto.constructor
 e
 denotation
 )
@@ -346,7 +346,7 @@ Definition convert_TensorShapeProto (t: tree) : error_option TensorShapeProto :=
 let dim_option := error_option_list_handler convert_Dimension_TensorShapeProto (grabAll [] "dim" t) in
 match dim_option with
 | Success dim =>
-Success (TensorShapeProto_constructor
+Success (TensorShapeProto.constructor
 dim
 )
 | Error e => Error e
@@ -359,7 +359,7 @@ match elem_type_option with
 let shape_option := error_option_option_handler convert_TensorShapeProto (grab (map list_ascii_of_string ["shape"]) t) in
 match shape_option with
 | Success shape =>
-Success (Tensor_TypeProto_constructor
+Success (Tensor_TypeProto.constructor
 elem_type
 shape
 )
@@ -372,7 +372,7 @@ Definition convert_Sequence_TypeProto (t: tree) : error_option Sequence_TypeProt
 let elem_type_option := option_option_handler (fun x => Some (string_of_list_ascii x)) (grab_value (map list_ascii_of_string ["elem_type"]) t) "failed to convert elem_type to correct type (string)" in
 match elem_type_option with
 | Success elem_type =>
-Success (Sequence_TypeProto_constructor
+Success (Sequence_TypeProto.constructor
 elem_type
 )
 | Error e => Error e
@@ -385,7 +385,7 @@ match key_type_option with
 let value_type_option := option_option_handler (fun x => Some (string_of_list_ascii x)) (grab_value (map list_ascii_of_string ["value_type"]) t) "failed to convert value_type to correct type (string)" in
 match value_type_option with
 | Success value_type =>
-Success (Map_TypeProto_constructor
+Success (Map_TypeProto.constructor
 key_type
 value_type
 )
@@ -398,7 +398,7 @@ Definition convert_Optional_TypeProto (t: tree) : error_option Optional_TypeProt
 let elem_type_option := option_option_handler (fun x => Some (string_of_list_ascii x)) (grab_value (map list_ascii_of_string ["elem_type"]) t) "failed to convert elem_type to correct type (string)" in
 match elem_type_option with
 | Success elem_type =>
-Success (Optional_TypeProto_constructor
+Success (Optional_TypeProto.constructor
 elem_type
 )
 | Error e => Error e
@@ -411,7 +411,7 @@ match elem_type_option with
 let shape_option := error_option_option_handler convert_TensorShapeProto (grab (map list_ascii_of_string ["shape"]) t) in
 match shape_option with
 | Success shape =>
-Success (SparseTensor_TypeProto_constructor
+Success (SparseTensor_TypeProto.constructor
 elem_type
 shape
 )
@@ -423,31 +423,31 @@ end
 Definition convert_value_TypeProto (t: tree) : error_option value_TypeProto :=
 match (grab (map list_ascii_of_string ["tensor_type"]) t) with
 | Some la => match convert_Tensor_TypeProto la with
-| Success found => Success (tensor_type_value_TypeProto found)
+| Success found => Success (value_TypeProto.tensor_type found)
 | Error e => Error e
 end
 | None =>
 match (grab (map list_ascii_of_string ["sequence_type"]) t) with
 | Some la => match convert_Sequence_TypeProto la with
-| Success found => Success (sequence_type_value_TypeProto found)
+| Success found => Success (value_TypeProto.sequence_type found)
 | Error e => Error e
 end
 | None =>
 match (grab (map list_ascii_of_string ["map_type"]) t) with
 | Some la => match convert_Map_TypeProto la with
-| Success found => Success (map_type_value_TypeProto found)
+| Success found => Success (value_TypeProto.map_type found)
 | Error e => Error e
 end
 | None =>
 match (grab (map list_ascii_of_string ["optional_type"]) t) with
 | Some la => match convert_Optional_TypeProto la with
-| Success found => Success (optional_type_value_TypeProto found)
+| Success found => Success (value_TypeProto.optional_type found)
 | Error e => Error e
 end
 | None =>
 match (grab (map list_ascii_of_string ["sparse_tensor_type"]) t) with
 | Some la => match convert_SparseTensor_TypeProto la with
-| Success found => Success (sparse_tensor_type_value_TypeProto found)
+| Success found => Success (value_TypeProto.sparse_tensor_type found)
 | Error e => Error e
 end
 | None =>
@@ -465,7 +465,7 @@ match e_option with
 let denotation_option := option_option_handler (fun x => Some (string_of_list_ascii x)) (grab_value (map list_ascii_of_string ["denotation"]) t) "failed to convert denotation to correct type (string)" in
 match denotation_option with
 | Success denotation =>
-Success (TypeProto_constructor
+Success (TypeProto.constructor
 e
 denotation
 )
@@ -481,7 +481,7 @@ match domain_option with
 let version_option := option_option_handler int64_of_string (grab_value (map list_ascii_of_string ["version"]) t) "failed to convert version to correct type (int64)" in
 match version_option with
 | Success version =>
-Success (OperatorSetIdProto_constructor
+Success (OperatorSetIdProto.constructor
 domain
 version
 )
@@ -572,7 +572,7 @@ match sparse_tensors_option with
 let type_protos_option := error_option_list_handler convert_TypeProto (grabAll [] "type_protos" t) in
 match type_protos_option with
 | Success type_protos =>
-Success (AttributeProto_constructor
+Success (AttributeProto.constructor
 name
 ref_attr_name
 doc_string
@@ -636,7 +636,7 @@ match doc_string_option with
 let metadata_props_option := error_option_list_handler convert_StringStringEntryProto (grabAll [] "metadata_props" t) in
 match metadata_props_option with
 | Success metadata_props =>
-Success (ValueInfoProto_constructor
+Success (ValueInfoProto.constructor
 name
 type
 doc_string
@@ -658,7 +658,7 @@ match axis_option with
 let simple_sharding_option := error_option_list_handler convert_SimpleShardedDimProto (grabAll [] "simple_sharding" t) in
 match simple_sharding_option with
 | Success simple_sharding =>
-Success (ShardedDimProto_constructor
+Success (ShardedDimProto.constructor
 axis
 simple_sharding
 )
@@ -680,7 +680,7 @@ match index_to_device_group_map_option with
 let sharded_dim_option := error_option_list_handler convert_ShardedDimProto (grabAll [] "sharded_dim" t) in
 match sharded_dim_option with
 | Success sharded_dim =>
-Success (ShardingSpecProto_constructor
+Success (ShardingSpecProto.constructor
 tensor_name
 device
 index_to_device_group_map
@@ -705,7 +705,7 @@ match sharding_spec_option with
 let pipeline_stage_option := option_option_handler int32_of_string (grab_value (map list_ascii_of_string ["pipeline_stage"]) t) "failed to convert pipeline_stage to correct type (int32)" in
 match pipeline_stage_option with
 | Success pipeline_stage =>
-Success (NodeDeviceConfigurationProto_constructor
+Success (NodeDeviceConfigurationProto.constructor
 configuration_id
 sharding_spec
 pipeline_stage
@@ -748,7 +748,7 @@ match metadata_props_option with
 let device_configurations_option := error_option_list_handler convert_NodeDeviceConfigurationProto (grabAll [] "device_configurations" t) in
 match device_configurations_option with
 | Success device_configurations =>
-Success (NodeProto_constructor
+Success (NodeProto.constructor
 input
 output
 name
@@ -812,7 +812,7 @@ match quantization_annotation_option with
 let metadata_props_option := error_option_list_handler convert_StringStringEntryProto (grabAll [] "metadata_props" t) in
 match metadata_props_option with
 | Success metadata_props =>
-Success (GraphProto_constructor
+Success (GraphProto.constructor
 node
 name
 initializer
@@ -882,7 +882,7 @@ match value_info_option with
 let metadata_props_option := error_option_list_handler convert_StringStringEntryProto (grabAll [] "metadata_props" t) in
 match metadata_props_option with
 | Success metadata_props =>
-Success (FunctionProto_constructor
+Success (FunctionProto.constructor
 name
 input
 output
@@ -934,7 +934,7 @@ match initialization_binding_option with
 let update_binding_option := error_option_list_handler convert_StringStringEntryProto (grabAll [] "update_binding" t) in
 match update_binding_option with
 | Success update_binding =>
-Success (TrainingInfoProto_constructor
+Success (TrainingInfoProto.constructor
 initialization
 algorithm
 initialization_binding
@@ -986,7 +986,7 @@ match functions_option with
 let configuration_option := error_option_list_handler convert_DeviceConfigurationProto (grabAll [] "configuration" t) in
 match configuration_option with
 | Success configuration =>
-Success (ModelProto_constructor
+Success (ModelProto.constructor
 ir_version
 opset_import
 producer_name

@@ -85,32 +85,32 @@ have Hd := Hs; case/tensorProtoSizedP: Hd => dims dt x3 fd i32 x6 i64 x8 x9 x10 
 - have Hx : FLOAT_TensorProto \in supported_types by [].
   have Ha : well_sized (Tensor dims fd) by rw /well_sized /pos_dims /dims_match /= P Sz eqxx.
   exists (exist _ FLOAT_TensorProto Hx : Elem), (Sized _ _ Ha).
-  have Edt : tensor_dtype (TensorProto_constructor dims (Some dt) x3 fd i32 x6 i64 x8 x9 x10 x11 x12 x13 x14 x15) = Some FLOAT_TensorProto by rw /= D.
+  have Edt : tensor_dtype (TensorProto.constructor dims (Some dt) x3 fd i32 x6 i64 x8 x9 x10 x11 x12 x13 x14 x15) = Some FLOAT_TensorProto by rw /= D.
   split => //.
   + rw /=; case: fd Hs Sz Ha Edt => [|f fd] Hs Sz Ha Edt //; by have := dims_prod_pos P; rw -Sz.
   have [Hx' [Hw ->]] := tensorProto_elemE _ Hs _ Edt.
   rw (bool_irrelevance Hx' Hx); congr existT; apply: T_eqP.
-  + by rw T_dims_interp; exact: (T_dims_shape (TensorProto_constructor _ _ _ _ _ _ _ _ _ _ _ _ _ _ _) P).
+  + by rw T_dims_interp; exact: (T_dims_shape (TensorProto.constructor _ _ _ _ _ _ _ _ _ _ _ _ _ _ _) P).
   + by rw T_data_interp /= T_data_tensor_of_seq.
 - have Hx : INT32_TensorProto \in supported_types by [].
   have Ha : well_sized (Tensor dims i32) by rw /well_sized /pos_dims /dims_match /= P Sz eqxx.
   exists (exist _ INT32_TensorProto Hx : Elem), (Sized _ _ Ha).
-  have Edt : tensor_dtype (TensorProto_constructor dims (Some dt) x3 fd i32 x6 i64 x8 x9 x10 x11 x12 x13 x14 x15) = Some INT32_TensorProto by rw /= D.
+  have Edt : tensor_dtype (TensorProto.constructor dims (Some dt) x3 fd i32 x6 i64 x8 x9 x10 x11 x12 x13 x14 x15) = Some INT32_TensorProto by rw /= D.
   split => //.
   + rw /=; case: i32 Hs Sz Ha Edt => [|f i32] Hs Sz Ha Edt //; by have := dims_prod_pos P; rw -Sz.
   have [Hx' [Hw ->]] := tensorProto_elemE _ Hs _ Edt.
   rw (bool_irrelevance Hx' Hx); congr existT; apply: T_eqP.
-  + by rw T_dims_interp; exact: (T_dims_shape (TensorProto_constructor _ _ _ _ _ _ _ _ _ _ _ _ _ _ _) P).
+  + by rw T_dims_interp; exact: (T_dims_shape (TensorProto.constructor _ _ _ _ _ _ _ _ _ _ _ _ _ _ _) P).
   + by rw T_data_interp /= T_data_tensor_of_seq.
 - have Hx : INT64_TensorProto \in supported_types by [].
   have Ha : well_sized (Tensor dims i64) by rw /well_sized /pos_dims /dims_match /= P Sz eqxx.
   exists (exist _ INT64_TensorProto Hx : Elem), (Sized _ _ Ha).
-  have Edt : tensor_dtype (TensorProto_constructor dims (Some dt) x3 fd i32 x6 i64 x8 x9 x10 x11 x12 x13 x14 x15) = Some INT64_TensorProto by rw /= D.
+  have Edt : tensor_dtype (TensorProto.constructor dims (Some dt) x3 fd i32 x6 i64 x8 x9 x10 x11 x12 x13 x14 x15) = Some INT64_TensorProto by rw /= D.
   split => //.
   + rw /=; case: i64 Hs Sz Ha Edt => [|f i64] Hs Sz Ha Edt //; by have := dims_prod_pos P; rw -Sz.
   have [Hx' [Hw ->]] := tensorProto_elemE _ Hs _ Edt.
   rw (bool_irrelevance Hx' Hx); congr existT; apply: T_eqP.
-  + by rw T_dims_interp; exact: (T_dims_shape (TensorProto_constructor _ _ _ _ _ _ _ _ _ _ _ _ _ _ _) P).
+  + by rw T_dims_interp; exact: (T_dims_shape (TensorProto.constructor _ _ _ _ _ _ _ _ _ _ _ _ _ _ _) P).
   + by rw T_data_interp /= T_data_tensor_of_seq.
 Qed.
 

@@ -22,41 +22,37 @@ Inductive Version :=
 | IR_VERSION
 .
 
-Inductive IntIntListEntryProto := 
-IntIntListEntryProto_constructor {
-IntIntListEntryProto_key : option int64;
-IntIntListEntryProto_value : list int64;
-}.
+Module IntIntListEntryProto. Inductive IntIntListEntryProto := constructor {
+key : option int64;
+value : list int64;
+}. End IntIntListEntryProto. Abbreviation IntIntListEntryProto := IntIntListEntryProto.IntIntListEntryProto.
 
-Inductive dim_SimpleShardedDimProto :=
-| dim_value_dim_SimpleShardedDimProto: int64 -> dim_SimpleShardedDimProto
-| dim_param_dim_SimpleShardedDimProto: string -> dim_SimpleShardedDimProto
+Module dim_SimpleShardedDimProto. Inductive dim_SimpleShardedDimProto :=
+| dim_value: int64 -> dim_SimpleShardedDimProto
+| dim_param: string -> dim_SimpleShardedDimProto
 .
+End dim_SimpleShardedDimProto. Abbreviation dim_SimpleShardedDimProto := dim_SimpleShardedDimProto.dim_SimpleShardedDimProto.
 
-Inductive SimpleShardedDimProto := 
-SimpleShardedDimProto_constructor {
+Module SimpleShardedDimProto. Inductive SimpleShardedDimProto := constructor {
 SimpleShardedDimProto_dim_SimpleShardedDimProto : option dim_SimpleShardedDimProto;
-SimpleShardedDimProto_num_shards : option int64;
-}.
+num_shards : option int64;
+}. End SimpleShardedDimProto. Abbreviation SimpleShardedDimProto := SimpleShardedDimProto.SimpleShardedDimProto.
 
-Inductive DeviceConfigurationProto := 
-DeviceConfigurationProto_constructor {
-DeviceConfigurationProto_name : option string;
-DeviceConfigurationProto_num_devices : option int32;
-DeviceConfigurationProto_device : list string;
-}.
+Module DeviceConfigurationProto. Inductive DeviceConfigurationProto := constructor {
+name : option string;
+num_devices : option int32;
+device : list string;
+}. End DeviceConfigurationProto. Abbreviation DeviceConfigurationProto := DeviceConfigurationProto.DeviceConfigurationProto.
 
-Inductive StringStringEntryProto := 
-StringStringEntryProto_constructor {
-StringStringEntryProto_key : option string;
-StringStringEntryProto_value : option string;
-}.
+Module StringStringEntryProto. Inductive StringStringEntryProto := constructor {
+key : option string;
+value : option string;
+}. End StringStringEntryProto. Abbreviation StringStringEntryProto := StringStringEntryProto.StringStringEntryProto.
 
-Inductive TensorAnnotation := 
-TensorAnnotation_constructor {
-TensorAnnotation_tensor_name : option string;
-TensorAnnotation_quant_parameter_tensor_names : list StringStringEntryProto;
-}.
+Module TensorAnnotation. Inductive TensorAnnotation := constructor {
+tensor_name : option string;
+quant_parameter_tensor_names : list StringStringEntryProto;
+}. End TensorAnnotation. Abbreviation TensorAnnotation := TensorAnnotation.TensorAnnotation.
 
 Inductive DataType_TensorProto :=
 | UNDEFINED_TensorProto
@@ -85,106 +81,96 @@ Inductive DataType_TensorProto :=
 | FLOAT4E2M1_TensorProto
 .
 
-Inductive Segment_TensorProto := 
-Segment_TensorProto_constructor {
-Segment_TensorProto_begin : option int64;
+Module Segment_TensorProto. Inductive Segment_TensorProto := constructor {
+begin : option int64;
 Segment_TensorProto_end : option int64;
-}.
+}. End Segment_TensorProto. Abbreviation Segment_TensorProto := Segment_TensorProto.Segment_TensorProto.
 
 Inductive DataLocation_TensorProto :=
 | DEFAULT_TensorProto
 | EXTERNAL_TensorProto
 .
 
-Inductive TensorProto := 
-TensorProto_constructor {
-TensorProto_dims : list int64;
-TensorProto_data_type : option int32;
-TensorProto_segment : option Segment_TensorProto;
-TensorProto_float_data : list float32;
-TensorProto_int32_data : list int32;
-TensorProto_string_data : list bytes;
-TensorProto_int64_data : list int64;
-TensorProto_name : option string;
-TensorProto_doc_string : option string;
-TensorProto_raw_data : option bytes;
-TensorProto_external_data : list StringStringEntryProto;
-TensorProto_data_location : option DataLocation_TensorProto;
-TensorProto_double_data : list float64;
-TensorProto_uint64_data : list uint64;
-TensorProto_metadata_props : list StringStringEntryProto;
-}.
+Module TensorProto. Inductive TensorProto := constructor {
+dims : list int64;
+data_type : option int32;
+segment : option Segment_TensorProto;
+float_data : list float32;
+int32_data : list int32;
+string_data : list bytes;
+int64_data : list int64;
+name : option string;
+doc_string : option string;
+raw_data : option bytes;
+external_data : list StringStringEntryProto;
+data_location : option DataLocation_TensorProto;
+double_data : list float64;
+uint64_data : list uint64;
+metadata_props : list StringStringEntryProto;
+}. End TensorProto. Abbreviation TensorProto := TensorProto.TensorProto.
 
-Inductive SparseTensorProto := 
-SparseTensorProto_constructor {
-SparseTensorProto_values : option TensorProto;
-SparseTensorProto_indices : option TensorProto;
-SparseTensorProto_dims : list int64;
-}.
+Module SparseTensorProto. Inductive SparseTensorProto := constructor {
+values : option TensorProto;
+indices : option TensorProto;
+dims : list int64;
+}. End SparseTensorProto. Abbreviation SparseTensorProto := SparseTensorProto.SparseTensorProto.
 
-Inductive value_Dimension_TensorShapeProto :=
-| dim_value_value_Dimension_TensorShapeProto: int64 -> value_Dimension_TensorShapeProto
-| dim_param_value_Dimension_TensorShapeProto: string -> value_Dimension_TensorShapeProto
+Module value_Dimension_TensorShapeProto. Inductive value_Dimension_TensorShapeProto :=
+| dim_value: int64 -> value_Dimension_TensorShapeProto
+| dim_param: string -> value_Dimension_TensorShapeProto
 .
+End value_Dimension_TensorShapeProto. Abbreviation value_Dimension_TensorShapeProto := value_Dimension_TensorShapeProto.value_Dimension_TensorShapeProto.
 
-Inductive Dimension_TensorShapeProto := 
-Dimension_TensorShapeProto_constructor {
+Module Dimension_TensorShapeProto. Inductive Dimension_TensorShapeProto := constructor {
 Dimension_TensorShapeProto_value_Dimension_TensorShapeProto : option value_Dimension_TensorShapeProto;
-Dimension_TensorShapeProto_denotation : option string;
-}.
+denotation : option string;
+}. End Dimension_TensorShapeProto. Abbreviation Dimension_TensorShapeProto := Dimension_TensorShapeProto.Dimension_TensorShapeProto.
 
-Inductive TensorShapeProto := 
-TensorShapeProto_constructor {
-TensorShapeProto_dim : list Dimension_TensorShapeProto;
-}.
+Module TensorShapeProto. Inductive TensorShapeProto := constructor {
+dim : list Dimension_TensorShapeProto;
+}. End TensorShapeProto. Abbreviation TensorShapeProto := TensorShapeProto.TensorShapeProto.
 
-Inductive Tensor_TypeProto := 
-Tensor_TypeProto_constructor {
-Tensor_TypeProto_elem_type : option int32;
-Tensor_TypeProto_shape : option TensorShapeProto;
-}.
+Module Tensor_TypeProto. Inductive Tensor_TypeProto := constructor {
+elem_type : option int32;
+shape : option TensorShapeProto;
+}. End Tensor_TypeProto. Abbreviation Tensor_TypeProto := Tensor_TypeProto.Tensor_TypeProto.
 
-Inductive Sequence_TypeProto := 
-Sequence_TypeProto_constructor {
-Sequence_TypeProto_elem_type : option string;
-}.
+Module Sequence_TypeProto. Inductive Sequence_TypeProto := constructor {
+elem_type : option string;
+}. End Sequence_TypeProto. Abbreviation Sequence_TypeProto := Sequence_TypeProto.Sequence_TypeProto.
 
-Inductive Map_TypeProto := 
-Map_TypeProto_constructor {
-Map_TypeProto_key_type : option int32;
-Map_TypeProto_value_type : option string;
-}.
+Module Map_TypeProto. Inductive Map_TypeProto := constructor {
+key_type : option int32;
+value_type : option string;
+}. End Map_TypeProto. Abbreviation Map_TypeProto := Map_TypeProto.Map_TypeProto.
 
-Inductive Optional_TypeProto := 
-Optional_TypeProto_constructor {
-Optional_TypeProto_elem_type : option string;
-}.
+Module Optional_TypeProto. Inductive Optional_TypeProto := constructor {
+elem_type : option string;
+}. End Optional_TypeProto. Abbreviation Optional_TypeProto := Optional_TypeProto.Optional_TypeProto.
 
-Inductive SparseTensor_TypeProto := 
-SparseTensor_TypeProto_constructor {
-SparseTensor_TypeProto_elem_type : option int32;
-SparseTensor_TypeProto_shape : option TensorShapeProto;
-}.
+Module SparseTensor_TypeProto. Inductive SparseTensor_TypeProto := constructor {
+elem_type : option int32;
+shape : option TensorShapeProto;
+}. End SparseTensor_TypeProto. Abbreviation SparseTensor_TypeProto := SparseTensor_TypeProto.SparseTensor_TypeProto.
 
-Inductive value_TypeProto :=
-| tensor_type_value_TypeProto: Tensor_TypeProto -> value_TypeProto
-| sequence_type_value_TypeProto: Sequence_TypeProto -> value_TypeProto
-| map_type_value_TypeProto: Map_TypeProto -> value_TypeProto
-| optional_type_value_TypeProto: Optional_TypeProto -> value_TypeProto
-| sparse_tensor_type_value_TypeProto: SparseTensor_TypeProto -> value_TypeProto
+Module value_TypeProto. Inductive value_TypeProto :=
+| tensor_type: Tensor_TypeProto -> value_TypeProto
+| sequence_type: Sequence_TypeProto -> value_TypeProto
+| map_type: Map_TypeProto -> value_TypeProto
+| optional_type: Optional_TypeProto -> value_TypeProto
+| sparse_tensor_type: SparseTensor_TypeProto -> value_TypeProto
 .
+End value_TypeProto. Abbreviation value_TypeProto := value_TypeProto.value_TypeProto.
 
-Inductive TypeProto := 
-TypeProto_constructor {
+Module TypeProto. Inductive TypeProto := constructor {
 TypeProto_value_TypeProto : option value_TypeProto;
-TypeProto_denotation : option string;
-}.
+denotation : option string;
+}. End TypeProto. Abbreviation TypeProto := TypeProto.TypeProto.
 
-Inductive OperatorSetIdProto := 
-OperatorSetIdProto_constructor {
-OperatorSetIdProto_domain : option string;
-OperatorSetIdProto_version : option int64;
-}.
+Module OperatorSetIdProto. Inductive OperatorSetIdProto := constructor {
+domain : option string;
+version : option int64;
+}. End OperatorSetIdProto. Abbreviation OperatorSetIdProto := OperatorSetIdProto.OperatorSetIdProto.
 
 Inductive OperatorStatus :=
 | EXPERIMENTAL
@@ -209,119 +195,109 @@ Inductive AttributeType_AttributeProto :=
 | TYPE_PROTOS_AttributeProto
 .
 
-Inductive AttributeProto := 
-AttributeProto_constructor {
-AttributeProto_name : option string;
-AttributeProto_ref_attr_name : option string;
-AttributeProto_doc_string : option string;
-AttributeProto_type : option AttributeType_AttributeProto;
-AttributeProto_f : option float32;
-AttributeProto_i : option int64;
-AttributeProto_s : option bytes;
-AttributeProto_t : option TensorProto;
-AttributeProto_sparse_tensor : option SparseTensorProto;
-AttributeProto_tp : option TypeProto;
-AttributeProto_floats : list float32;
-AttributeProto_ints : list int64;
-AttributeProto_strings : list bytes;
-AttributeProto_tensors : list TensorProto;
-AttributeProto_sparse_tensors : list SparseTensorProto;
-AttributeProto_type_protos : list TypeProto;
-}.
+Module AttributeProto. Inductive AttributeProto := constructor {
+name : option string;
+ref_attr_name : option string;
+doc_string : option string;
+type : option AttributeType_AttributeProto;
+f : option float32;
+i : option int64;
+s : option bytes;
+t : option TensorProto;
+sparse_tensor : option SparseTensorProto;
+tp : option TypeProto;
+floats : list float32;
+ints : list int64;
+strings : list bytes;
+tensors : list TensorProto;
+sparse_tensors : list SparseTensorProto;
+type_protos : list TypeProto;
+}. End AttributeProto. Abbreviation AttributeProto := AttributeProto.AttributeProto.
 
-Inductive ValueInfoProto := 
-ValueInfoProto_constructor {
-ValueInfoProto_name : option string;
-ValueInfoProto_type : option TypeProto;
-ValueInfoProto_doc_string : option string;
-ValueInfoProto_metadata_props : list StringStringEntryProto;
-}.
+Module ValueInfoProto. Inductive ValueInfoProto := constructor {
+name : option string;
+type : option TypeProto;
+doc_string : option string;
+metadata_props : list StringStringEntryProto;
+}. End ValueInfoProto. Abbreviation ValueInfoProto := ValueInfoProto.ValueInfoProto.
 
-Inductive ShardedDimProto := 
-ShardedDimProto_constructor {
-ShardedDimProto_axis : option int64;
-ShardedDimProto_simple_sharding : list SimpleShardedDimProto;
-}.
+Module ShardedDimProto. Inductive ShardedDimProto := constructor {
+axis : option int64;
+simple_sharding : list SimpleShardedDimProto;
+}. End ShardedDimProto. Abbreviation ShardedDimProto := ShardedDimProto.ShardedDimProto.
 
-Inductive ShardingSpecProto := 
-ShardingSpecProto_constructor {
-ShardingSpecProto_tensor_name : option string;
-ShardingSpecProto_device : list int64;
-ShardingSpecProto_index_to_device_group_map : list IntIntListEntryProto;
-ShardingSpecProto_sharded_dim : list ShardedDimProto;
-}.
+Module ShardingSpecProto. Inductive ShardingSpecProto := constructor {
+tensor_name : option string;
+device : list int64;
+index_to_device_group_map : list IntIntListEntryProto;
+sharded_dim : list ShardedDimProto;
+}. End ShardingSpecProto. Abbreviation ShardingSpecProto := ShardingSpecProto.ShardingSpecProto.
 
-Inductive NodeDeviceConfigurationProto := 
-NodeDeviceConfigurationProto_constructor {
-NodeDeviceConfigurationProto_configuration_id : option string;
-NodeDeviceConfigurationProto_sharding_spec : list ShardingSpecProto;
-NodeDeviceConfigurationProto_pipeline_stage : option int32;
-}.
+Module NodeDeviceConfigurationProto. Inductive NodeDeviceConfigurationProto := constructor {
+configuration_id : option string;
+sharding_spec : list ShardingSpecProto;
+pipeline_stage : option int32;
+}. End NodeDeviceConfigurationProto. Abbreviation NodeDeviceConfigurationProto := NodeDeviceConfigurationProto.NodeDeviceConfigurationProto.
 
-Inductive NodeProto := 
-NodeProto_constructor {
-NodeProto_input : list string;
-NodeProto_output : list string;
-NodeProto_name : option string;
-NodeProto_op_type : option string;
-NodeProto_domain : option string;
-NodeProto_overload : option string;
-NodeProto_attribute : list AttributeProto;
-NodeProto_doc_string : option string;
-NodeProto_metadata_props : list StringStringEntryProto;
-NodeProto_device_configurations : list NodeDeviceConfigurationProto;
-}.
+Module NodeProto. Inductive NodeProto := constructor {
+input : list string;
+output : list string;
+name : option string;
+op_type : option string;
+domain : option string;
+overload : option string;
+attribute : list AttributeProto;
+doc_string : option string;
+metadata_props : list StringStringEntryProto;
+device_configurations : list NodeDeviceConfigurationProto;
+}. End NodeProto. Abbreviation NodeProto := NodeProto.NodeProto.
 
-Inductive GraphProto := 
-GraphProto_constructor {
-GraphProto_node : list NodeProto;
-GraphProto_name : option string;
-GraphProto_initializer : list TensorProto;
-GraphProto_sparse_initializer : list SparseTensorProto;
-GraphProto_doc_string : option string;
-GraphProto_input : list ValueInfoProto;
-GraphProto_output : list ValueInfoProto;
-GraphProto_value_info : list ValueInfoProto;
-GraphProto_quantization_annotation : list TensorAnnotation;
-GraphProto_metadata_props : list StringStringEntryProto;
-}.
+Module GraphProto. Inductive GraphProto := constructor {
+node : list NodeProto;
+name : option string;
+initializer : list TensorProto;
+sparse_initializer : list SparseTensorProto;
+doc_string : option string;
+input : list ValueInfoProto;
+output : list ValueInfoProto;
+value_info : list ValueInfoProto;
+quantization_annotation : list TensorAnnotation;
+metadata_props : list StringStringEntryProto;
+}. End GraphProto. Abbreviation GraphProto := GraphProto.GraphProto.
 
-Inductive FunctionProto := 
-FunctionProto_constructor {
-FunctionProto_name : option string;
-FunctionProto_input : list string;
-FunctionProto_output : list string;
-FunctionProto_attribute : list string;
-FunctionProto_attribute_proto : list AttributeProto;
-FunctionProto_node : list NodeProto;
-FunctionProto_doc_string : option string;
-FunctionProto_opset_import : list OperatorSetIdProto;
-FunctionProto_domain : option string;
-FunctionProto_overload : option string;
-FunctionProto_value_info : list ValueInfoProto;
-FunctionProto_metadata_props : list StringStringEntryProto;
-}.
+Module FunctionProto. Inductive FunctionProto := constructor {
+name : option string;
+input : list string;
+output : list string;
+attribute : list string;
+attribute_proto : list AttributeProto;
+node : list NodeProto;
+doc_string : option string;
+opset_import : list OperatorSetIdProto;
+domain : option string;
+overload : option string;
+value_info : list ValueInfoProto;
+metadata_props : list StringStringEntryProto;
+}. End FunctionProto. Abbreviation FunctionProto := FunctionProto.FunctionProto.
 
-Inductive TrainingInfoProto := 
-TrainingInfoProto_constructor {
-TrainingInfoProto_initialization : option GraphProto;
-TrainingInfoProto_algorithm : option GraphProto;
-TrainingInfoProto_initialization_binding : list StringStringEntryProto;
-TrainingInfoProto_update_binding : list StringStringEntryProto;
-}.
+Module TrainingInfoProto. Inductive TrainingInfoProto := constructor {
+initialization : option GraphProto;
+algorithm : option GraphProto;
+initialization_binding : list StringStringEntryProto;
+update_binding : list StringStringEntryProto;
+}. End TrainingInfoProto. Abbreviation TrainingInfoProto := TrainingInfoProto.TrainingInfoProto.
 
-Inductive ModelProto := 
-ModelProto_constructor {
-ModelProto_ir_version : option int64;
-ModelProto_opset_import : list OperatorSetIdProto;
-ModelProto_producer_name : option string;
-ModelProto_producer_version : option string;
-ModelProto_domain : option string;
-ModelProto_model_version : option int64;
-ModelProto_doc_string : option string;
-ModelProto_graph : option GraphProto;
-ModelProto_metadata_props : list StringStringEntryProto;
-ModelProto_training_info : list TrainingInfoProto;
-ModelProto_functions : list FunctionProto;
-ModelProto_configuration : list DeviceConfigurationProto;
-}.
+Module ModelProto. Inductive ModelProto := constructor {
+ir_version : option int64;
+opset_import : list OperatorSetIdProto;
+producer_name : option string;
+producer_version : option string;
+domain : option string;
+model_version : option int64;
+doc_string : option string;
+graph : option GraphProto;
+metadata_props : list StringStringEntryProto;
+training_info : list TrainingInfoProto;
+functions : list FunctionProto;
+configuration : list DeviceConfigurationProto;
+}. End ModelProto. Abbreviation ModelProto := ModelProto.ModelProto.

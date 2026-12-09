@@ -221,7 +221,7 @@ HB.instance Definition _ := Choice.copy string (can_type string_of_list_byte_of_
 Definition Segment_TensorProtoEq : rel Segment_TensorProto :=
   fun s1 s2 =>
     match s1, s2 with
-    | Segment_TensorProto_constructor b1 e1, Segment_TensorProto_constructor b2 e2 =>
+    | Segment_TensorProto.constructor b1 e1, Segment_TensorProto.constructor b2 e2 =>
         (b1 == b2) && (e1 == e2)
     end.
 
@@ -255,7 +255,7 @@ HB.instance Definition _ := hasDecEq.Build DataLocation_TensorProto DataLocation
 Definition StringStringEntryProtoEq : rel StringStringEntryProto :=
   fun s1 s2 =>
     match s1, s2 with
-    | StringStringEntryProto_constructor k1 v1, StringStringEntryProto_constructor k2 v2 =>
+    | StringStringEntryProto.constructor k1 v1, StringStringEntryProto.constructor k2 v2 =>
         (k1 == k2) && (v1 == v2)
     end.
 
@@ -273,8 +273,8 @@ HB.instance Definition _ := hasDecEq.Build StringStringEntryProto StringStringEn
 Definition TensorProtoEq : rel TensorProto :=
   fun t1 t2 =>
     match t1, t2 with
-    | TensorProto_constructor dims1 dt1 seg1 fd1 i32d1 sd1 i64d1 n1 ds1 rd1 ed1 dl1 dd1 u64d1 mp1,
-      TensorProto_constructor dims2 dt2 seg2 fd2 i32d2 sd2 i64d2 n2 ds2 rd2 ed2 dl2 dd2 u64d2 mp2 =>
+    | TensorProto.constructor dims1 dt1 seg1 fd1 i32d1 sd1 i64d1 n1 ds1 rd1 ed1 dl1 dd1 u64d1 mp1,
+      TensorProto.constructor dims2 dt2 seg2 fd2 i32d2 sd2 i64d2 n2 ds2 rd2 ed2 dl2 dd2 u64d2 mp2 =>
         [&& dims1 == dims2, dt1 == dt2, seg1 == seg2, fd1 == fd2, i32d1 == i32d2,
           sd1 == sd2, i64d1 == i64d2, n1 == n2, ds1 == ds2, rd1 == rd2,
           ed1 == ed2, dl1 == dl2, dd1 == dd2, u64d1 == u64d2 & mp1 == mp2]
@@ -299,8 +299,8 @@ HB.instance Definition _ := hasDecEq.Build TensorProto TensorProtoEqP.
 Definition dim_SimpleShardedDimProtoEq : rel dim_SimpleShardedDimProto :=
   fun x y =>
     match x, y with
-    | dim_value_dim_SimpleShardedDimProto a, dim_value_dim_SimpleShardedDimProto b => a == b
-    | dim_param_dim_SimpleShardedDimProto a, dim_param_dim_SimpleShardedDimProto b => a == b
+    | dim_SimpleShardedDimProto.dim_value a, dim_SimpleShardedDimProto.dim_value b => a == b
+    | dim_SimpleShardedDimProto.dim_param a, dim_SimpleShardedDimProto.dim_param b => a == b
     | _, _ => false
     end.
 
@@ -318,8 +318,8 @@ HB.instance Definition _ := hasDecEq.Build dim_SimpleShardedDimProto dim_SimpleS
 Definition value_Dimension_TensorShapeProtoEq : rel value_Dimension_TensorShapeProto :=
   fun x y =>
     match x, y with
-    | dim_value_value_Dimension_TensorShapeProto a, dim_value_value_Dimension_TensorShapeProto b => a == b
-    | dim_param_value_Dimension_TensorShapeProto a, dim_param_value_Dimension_TensorShapeProto b => a == b
+    | value_Dimension_TensorShapeProto.dim_value a, value_Dimension_TensorShapeProto.dim_value b => a == b
+    | value_Dimension_TensorShapeProto.dim_param a, value_Dimension_TensorShapeProto.dim_param b => a == b
     | _, _ => false
     end.
 
@@ -337,7 +337,7 @@ HB.instance Definition _ := hasDecEq.Build value_Dimension_TensorShapeProto valu
 Definition OperatorSetIdProtoEq : rel OperatorSetIdProto :=
   fun t1 t2 =>
     match t1, t2 with
-    | OperatorSetIdProto_constructor dm ver, OperatorSetIdProto_constructor dm2 ver2 =>
+    | OperatorSetIdProto.constructor dm ver, OperatorSetIdProto.constructor dm2 ver2 =>
         (dm == dm2) && (ver == ver2)
     end.
 
@@ -355,7 +355,7 @@ HB.instance Definition _ := hasDecEq.Build OperatorSetIdProto OperatorSetIdProto
 Definition IntIntListEntryProtoEq : rel IntIntListEntryProto :=
   fun t1 t2 =>
     match t1, t2 with
-    | IntIntListEntryProto_constructor k v, IntIntListEntryProto_constructor k2 v2 =>
+    | IntIntListEntryProto.constructor k v, IntIntListEntryProto.constructor k2 v2 =>
         (k == k2) && (v == v2)
     end.
 
@@ -373,7 +373,7 @@ HB.instance Definition _ := hasDecEq.Build IntIntListEntryProto IntIntListEntryP
 Definition SimpleShardedDimProtoEq : rel SimpleShardedDimProto :=
   fun t1 t2 =>
     match t1, t2 with
-    | SimpleShardedDimProto_constructor d ns, SimpleShardedDimProto_constructor d2 ns2 =>
+    | SimpleShardedDimProto.constructor d ns, SimpleShardedDimProto.constructor d2 ns2 =>
         (d == d2) && (ns == ns2)
     end.
 
@@ -391,7 +391,7 @@ HB.instance Definition _ := hasDecEq.Build SimpleShardedDimProto SimpleShardedDi
 Definition ShardedDimProtoEq : rel ShardedDimProto :=
   fun t1 t2 =>
     match t1, t2 with
-    | ShardedDimProto_constructor ax ss, ShardedDimProto_constructor ax2 ss2 =>
+    | ShardedDimProto.constructor ax ss, ShardedDimProto.constructor ax2 ss2 =>
         (ax == ax2) && (ss == ss2)
     end.
 
@@ -409,8 +409,8 @@ HB.instance Definition _ := hasDecEq.Build ShardedDimProto ShardedDimProtoEqP.
 Definition DeviceConfigurationProtoEq : rel DeviceConfigurationProto :=
   fun t1 t2 =>
     match t1, t2 with
-    | DeviceConfigurationProto_constructor nm nd dv,
-      DeviceConfigurationProto_constructor nm2 nd2 dv2 =>
+    | DeviceConfigurationProto.constructor nm nd dv,
+      DeviceConfigurationProto.constructor nm2 nd2 dv2 =>
         [&& nm == nm2, nd == nd2 & dv == dv2]
     end.
 
@@ -430,7 +430,7 @@ HB.instance Definition _ := hasDecEq.Build DeviceConfigurationProto DeviceConfig
 Definition TensorAnnotationEq : rel TensorAnnotation :=
   fun t1 t2 =>
     match t1, t2 with
-    | TensorAnnotation_constructor tn qp, TensorAnnotation_constructor tn2 qp2 =>
+    | TensorAnnotation.constructor tn qp, TensorAnnotation.constructor tn2 qp2 =>
         (tn == tn2) && (qp == qp2)
     end.
 
@@ -448,8 +448,8 @@ HB.instance Definition _ := hasDecEq.Build TensorAnnotation TensorAnnotationEqP.
 Definition SparseTensorProtoEq : rel SparseTensorProto :=
   fun t1 t2 =>
     match t1, t2 with
-    | SparseTensorProto_constructor vl ix dm,
-      SparseTensorProto_constructor vl2 ix2 dm2 =>
+    | SparseTensorProto.constructor vl ix dm,
+      SparseTensorProto.constructor vl2 ix2 dm2 =>
         [&& vl == vl2, ix == ix2 & dm == dm2]
     end.
 
@@ -469,8 +469,8 @@ HB.instance Definition _ := hasDecEq.Build SparseTensorProto SparseTensorProtoEq
 Definition Dimension_TensorShapeProtoEq : rel Dimension_TensorShapeProto :=
   fun t1 t2 =>
     match t1, t2 with
-    | Dimension_TensorShapeProto_constructor vl dn,
-      Dimension_TensorShapeProto_constructor vl2 dn2 =>
+    | Dimension_TensorShapeProto.constructor vl dn,
+      Dimension_TensorShapeProto.constructor vl2 dn2 =>
         (vl == vl2) && (dn == dn2)
     end.
 
@@ -488,7 +488,7 @@ HB.instance Definition _ := hasDecEq.Build Dimension_TensorShapeProto Dimension_
 Definition TensorShapeProtoEq : rel TensorShapeProto :=
   fun t1 t2 =>
     match t1, t2 with
-    | TensorShapeProto_constructor d, TensorShapeProto_constructor d2 => d == d2
+    | TensorShapeProto.constructor d, TensorShapeProto.constructor d2 => d == d2
     end.
 
 Definition TensorShapeProtoEqP : Equality.axiom TensorShapeProtoEq.
@@ -503,7 +503,7 @@ HB.instance Definition _ := hasDecEq.Build TensorShapeProto TensorShapeProtoEqP.
 Definition Tensor_TypeProtoEq : rel Tensor_TypeProto :=
   fun t1 t2 =>
     match t1, t2 with
-    | Tensor_TypeProto_constructor et sh, Tensor_TypeProto_constructor et2 sh2 =>
+    | Tensor_TypeProto.constructor et sh, Tensor_TypeProto.constructor et2 sh2 =>
         (et == et2) && (sh == sh2)
     end.
 
@@ -521,7 +521,7 @@ HB.instance Definition _ := hasDecEq.Build Tensor_TypeProto Tensor_TypeProtoEqP.
 Definition Sequence_TypeProtoEq : rel Sequence_TypeProto :=
   fun t1 t2 =>
     match t1, t2 with
-    | Sequence_TypeProto_constructor et, Sequence_TypeProto_constructor et2 => et == et2
+    | Sequence_TypeProto.constructor et, Sequence_TypeProto.constructor et2 => et == et2
     end.
 
 Definition Sequence_TypeProtoEqP : Equality.axiom Sequence_TypeProtoEq.
@@ -536,7 +536,7 @@ HB.instance Definition _ := hasDecEq.Build Sequence_TypeProto Sequence_TypeProto
 Definition Map_TypeProtoEq : rel Map_TypeProto :=
   fun t1 t2 =>
     match t1, t2 with
-    | Map_TypeProto_constructor kt vt, Map_TypeProto_constructor kt2 vt2 =>
+    | Map_TypeProto.constructor kt vt, Map_TypeProto.constructor kt2 vt2 =>
         (kt == kt2) && (vt == vt2)
     end.
 
@@ -554,7 +554,7 @@ HB.instance Definition _ := hasDecEq.Build Map_TypeProto Map_TypeProtoEqP.
 Definition Optional_TypeProtoEq : rel Optional_TypeProto :=
   fun t1 t2 =>
     match t1, t2 with
-    | Optional_TypeProto_constructor et, Optional_TypeProto_constructor et2 => et == et2
+    | Optional_TypeProto.constructor et, Optional_TypeProto.constructor et2 => et == et2
     end.
 
 Definition Optional_TypeProtoEqP : Equality.axiom Optional_TypeProtoEq.
@@ -569,7 +569,7 @@ HB.instance Definition _ := hasDecEq.Build Optional_TypeProto Optional_TypeProto
 Definition SparseTensor_TypeProtoEq : rel SparseTensor_TypeProto :=
   fun t1 t2 =>
     match t1, t2 with
-    | SparseTensor_TypeProto_constructor et sh, SparseTensor_TypeProto_constructor et2 sh2 =>
+    | SparseTensor_TypeProto.constructor et sh, SparseTensor_TypeProto.constructor et2 sh2 =>
         (et == et2) && (sh == sh2)
     end.
 
@@ -587,11 +587,11 @@ HB.instance Definition _ := hasDecEq.Build SparseTensor_TypeProto SparseTensor_T
 Definition value_TypeProtoEq : rel value_TypeProto :=
   fun x y =>
     match x, y with
-    | tensor_type_value_TypeProto a, tensor_type_value_TypeProto b => a == b
-    | sequence_type_value_TypeProto a, sequence_type_value_TypeProto b => a == b
-    | map_type_value_TypeProto a, map_type_value_TypeProto b => a == b
-    | optional_type_value_TypeProto a, optional_type_value_TypeProto b => a == b
-    | sparse_tensor_type_value_TypeProto a, sparse_tensor_type_value_TypeProto b => a == b
+    | value_TypeProto.tensor_type a, value_TypeProto.tensor_type b => a == b
+    | value_TypeProto.sequence_type a, value_TypeProto.sequence_type b => a == b
+    | value_TypeProto.map_type a, value_TypeProto.map_type b => a == b
+    | value_TypeProto.optional_type a, value_TypeProto.optional_type b => a == b
+    | value_TypeProto.sparse_tensor_type a, value_TypeProto.sparse_tensor_type b => a == b
     | _, _ => false
     end.
 
@@ -609,7 +609,7 @@ HB.instance Definition _ := hasDecEq.Build value_TypeProto value_TypeProtoEqP.
 Definition TypeProtoEq : rel TypeProto :=
   fun t1 t2 =>
     match t1, t2 with
-    | TypeProto_constructor vl dn, TypeProto_constructor vl2 dn2 =>
+    | TypeProto.constructor vl dn, TypeProto.constructor vl2 dn2 =>
         (vl == vl2) && (dn == dn2)
     end.
 
@@ -657,8 +657,8 @@ HB.instance Definition _ := hasDecEq.Build AttributeType_AttributeProto Attribut
 Definition AttributeProtoEq : rel AttributeProto :=
   fun t1 t2 =>
     match t1, t2 with
-    | AttributeProto_constructor nm ra ds ty f i s t st tp fs is_ ss ts sts tps,
-      AttributeProto_constructor nm2 ra2 ds2 ty2 f2 i2 s2 t2 st2 tp2 fs2 is_2 ss2 ts2 sts2 tps2 =>
+    | AttributeProto.constructor nm ra ds ty f i s t st tp fs is_ ss ts sts tps,
+      AttributeProto.constructor nm2 ra2 ds2 ty2 f2 i2 s2 t2 st2 tp2 fs2 is_2 ss2 ts2 sts2 tps2 =>
         [&& nm == nm2, ra == ra2, ds == ds2, ty == ty2, f == f2, i == i2, s == s2,
             t == t2, st == st2, tp == tp2, fs == fs2, is_ == is_2, ss == ss2,
             ts == ts2, sts == sts2 & tps == tps2]
@@ -681,8 +681,8 @@ HB.instance Definition _ := hasDecEq.Build AttributeProto AttributeProtoEqP.
 Definition ValueInfoProtoEq : rel ValueInfoProto :=
   fun t1 t2 =>
     match t1, t2 with
-    | ValueInfoProto_constructor nm ty ds mp,
-      ValueInfoProto_constructor nm2 ty2 ds2 mp2 =>
+    | ValueInfoProto.constructor nm ty ds mp,
+      ValueInfoProto.constructor nm2 ty2 ds2 mp2 =>
         [&& nm == nm2, ty == ty2, ds == ds2 & mp == mp2]
     end.
 
@@ -702,8 +702,8 @@ HB.instance Definition _ := hasDecEq.Build ValueInfoProto ValueInfoProtoEqP.
 Definition ShardingSpecProtoEq : rel ShardingSpecProto :=
   fun t1 t2 =>
     match t1, t2 with
-    | ShardingSpecProto_constructor tn dv im sd,
-      ShardingSpecProto_constructor tn2 dv2 im2 sd2 =>
+    | ShardingSpecProto.constructor tn dv im sd,
+      ShardingSpecProto.constructor tn2 dv2 im2 sd2 =>
         [&& tn == tn2, dv == dv2, im == im2 & sd == sd2]
     end.
 
@@ -723,8 +723,8 @@ HB.instance Definition _ := hasDecEq.Build ShardingSpecProto ShardingSpecProtoEq
 Definition NodeDeviceConfigurationProtoEq : rel NodeDeviceConfigurationProto :=
   fun t1 t2 =>
     match t1, t2 with
-    | NodeDeviceConfigurationProto_constructor ci ss ps,
-      NodeDeviceConfigurationProto_constructor ci2 ss2 ps2 =>
+    | NodeDeviceConfigurationProto.constructor ci ss ps,
+      NodeDeviceConfigurationProto.constructor ci2 ss2 ps2 =>
         [&& ci == ci2, ss == ss2 & ps == ps2]
     end.
 
@@ -744,8 +744,8 @@ HB.instance Definition _ := hasDecEq.Build NodeDeviceConfigurationProto NodeDevi
 Definition NodeProtoEq : rel NodeProto :=
   fun t1 t2 =>
     match t1, t2 with
-    | NodeProto_constructor inp outp nm ot dm ov att ds mp dc,
-      NodeProto_constructor inp2 outp2 nm2 ot2 dm2 ov2 att2 ds2 mp2 dc2 =>
+    | NodeProto.constructor inp outp nm ot dm ov att ds mp dc,
+      NodeProto.constructor inp2 outp2 nm2 ot2 dm2 ov2 att2 ds2 mp2 dc2 =>
         [&& inp == inp2, outp == outp2, nm == nm2, ot == ot2, dm == dm2,
             ov == ov2, att == att2, ds == ds2, mp == mp2 & dc == dc2]
     end.
@@ -767,8 +767,8 @@ HB.instance Definition _ := hasDecEq.Build NodeProto NodeProtoEqP.
 Definition GraphProtoEq : rel GraphProto :=
   fun t1 t2 =>
     match t1, t2 with
-    | GraphProto_constructor nd nm it si ds inp outp vi qa mp,
-      GraphProto_constructor nd2 nm2 it2 si2 ds2 inp2 outp2 vi2 qa2 mp2 =>
+    | GraphProto.constructor nd nm it si ds inp outp vi qa mp,
+      GraphProto.constructor nd2 nm2 it2 si2 ds2 inp2 outp2 vi2 qa2 mp2 =>
         [&& nd == nd2, nm == nm2, it == it2, si == si2, ds == ds2,
             inp == inp2, outp == outp2, vi == vi2, qa == qa2 & mp == mp2]
     end.
@@ -790,8 +790,8 @@ HB.instance Definition _ := hasDecEq.Build GraphProto GraphProtoEqP.
 Definition FunctionProtoEq : rel FunctionProto :=
   fun t1 t2 =>
     match t1, t2 with
-    | FunctionProto_constructor nm inp outp att ap nd ds oi dm ov vi mp,
-      FunctionProto_constructor nm2 inp2 outp2 att2 ap2 nd2 ds2 oi2 dm2 ov2 vi2 mp2 =>
+    | FunctionProto.constructor nm inp outp att ap nd ds oi dm ov vi mp,
+      FunctionProto.constructor nm2 inp2 outp2 att2 ap2 nd2 ds2 oi2 dm2 ov2 vi2 mp2 =>
         [&& nm == nm2, inp == inp2, outp == outp2, att == att2, ap == ap2, nd == nd2,
             ds == ds2, oi == oi2, dm == dm2, ov == ov2, vi == vi2 & mp == mp2]
     end.
@@ -813,8 +813,8 @@ HB.instance Definition _ := hasDecEq.Build FunctionProto FunctionProtoEqP.
 Definition TrainingInfoProtoEq : rel TrainingInfoProto :=
   fun t1 t2 =>
     match t1, t2 with
-    | TrainingInfoProto_constructor iz al ib ub,
-      TrainingInfoProto_constructor iz2 al2 ib2 ub2 =>
+    | TrainingInfoProto.constructor iz al ib ub,
+      TrainingInfoProto.constructor iz2 al2 ib2 ub2 =>
         [&& iz == iz2, al == al2, ib == ib2 & ub == ub2]
     end.
 
@@ -834,8 +834,8 @@ HB.instance Definition _ := hasDecEq.Build TrainingInfoProto TrainingInfoProtoEq
 Definition ModelProtoEq : rel ModelProto :=
   fun t1 t2 =>
     match t1, t2 with
-    | ModelProto_constructor iv oi pn pv dm mv ds gr mp ti fn cf,
-      ModelProto_constructor iv2 oi2 pn2 pv2 dm2 mv2 ds2 gr2 mp2 ti2 fn2 cf2 =>
+    | ModelProto.constructor iv oi pn pv dm mv ds gr mp ti fn cf,
+      ModelProto.constructor iv2 oi2 pn2 pv2 dm2 mv2 ds2 gr2 mp2 ti2 fn2 cf2 =>
         [&& iv == iv2, oi == oi2, pn == pn2, pv == pv2, dm == dm2, mv == mv2,
             ds == ds2, gr == gr2, mp == mp2, ti == ti2, fn == fn2 & cf == cf2]
     end.

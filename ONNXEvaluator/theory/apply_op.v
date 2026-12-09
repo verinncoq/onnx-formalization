@@ -58,9 +58,9 @@ Fixpoint mapM_tuple {A B} (f : A -> error_option B) {k}
   end.
 
 Definition dims_of (X : TensorProto) : list int64 :=
-  let: TensorProto_constructor d _ _ _ _ _ _ _ _ _ _ _ _ _ _ := X in d.
+  let: TensorProto.constructor d _ _ _ _ _ _ _ _ _ _ _ _ _ _ := X in d.
 Definition dtype_of (X : TensorProto) : option int32 :=
-  let: TensorProto_constructor _ t _ _ _ _ _ _ _ _ _ _ _ _ _ := X in t.
+  let: TensorProto.constructor _ t _ _ _ _ _ _ _ _ _ _ _ _ _ := X in t.
 
 Definition apply_op {k l}
   (op : forall R : validType, (S k).-tuple (tensor R) -> error_option ((S l).-tuple (tensor R)))

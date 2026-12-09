@@ -48,7 +48,7 @@ Fixpoint rel2 {A B} (P : A -> B -> Prop) (s : seq A) (t : seq B) : Prop :=
 Node case. *)
 Definition eval_op (n : NodeProto) (ts : seq TensorProto) : error_option TensorProto :=
   match n with
-  | NodeProto_constructor _ _ _ (Some s) _ _ attrs _ _ _ =>
+  | NodeProto.constructor _ _ _ (Some s) _ _ attrs _ _ _ =>
       if String.eqb s """Gemm""" then
         match ts with
         | [:: A; B; C] => gemm A B C attrs
@@ -102,7 +102,7 @@ Lemma fnd_valE (gamma : {fmap string -> {x : Elem & T (denote x)}}) s v (Hs : s 
 Proof. by rewrite in_fnd => -[]. Qed.
 
 Lemma relu_node_correct ins outs nm dom ov attrs doc meta dev :
-  node_correct (NodeProto_constructor ins outs nm (Some """Relu""") dom ov attrs doc meta dev).
+  node_correct (NodeProto.constructor ins outs nm (Some """Relu""") dom ov attrs doc meta dev).
 Proof.
 move=> gamma Hv Hin Hok ts.
 case: ins Hv Hin Hok => [|A [|? ?]] //= Hv Hin Hok.
@@ -113,7 +113,7 @@ by rewrite (fnd_valE _ _ _ _ Ev).
 Qed.
 
 Lemma gemm_node_correct ins outs nm dom ov attrs doc meta dev :
-  node_correct (NodeProto_constructor ins outs nm (Some """Gemm""") dom ov attrs doc meta dev).
+  node_correct (NodeProto.constructor ins outs nm (Some """Gemm""") dom ov attrs doc meta dev).
 Proof.
 move=> gamma Hv Hin Hok ts.
 case: ins Hv Hin Hok => [|A [|B [|C [|? ?]]]] //= Hv Hin Hok.
@@ -309,8 +309,8 @@ Proof. by elim: s t i => [|a s IH] [|b t] [|i] //= [Pab R] Hi; last exact: IH. Q
 vertex, with one step of fuel per vertex and one more. *)
 Lemma onnx_evaluatorE ir opd opv pn pv dom mv doc nodes nm inits sp ds inps outs vi qa mp meta tr fs cfg xs :
   int64_eq opv (int64_of_Z 23) ->
-  onnx_evaluator (ModelProto_constructor ir [:: OperatorSetIdProto_constructor opd (Some opv)] pn pv dom mv doc
-                    (Some (GraphProto_constructor nodes nm inits sp ds inps outs vi qa mp)) meta tr fs cfg) xs
+  onnx_evaluator (ModelProto.constructor ir [:: OperatorSetIdProto.constructor opd (Some opv)] pn pv dom mv doc
+                    (Some (GraphProto.constructor nodes nm inits sp ds inps outs vi qa mp)) meta tr fs cfg) xs
   = escapeSequenceExtractor.list_error_option_to_error_option_list
       (ListDef.map (onnx_evaluator_recursive (size (graph_items nodes inps inits)).+1 xs
                       (graph_items nodes inps inits))
@@ -327,8 +327,8 @@ Section Correctness.
 (** One output: the evaluator evaluates its vertex to a tensor that means
 the value [interp_model] gives it. *)
 Lemma output_correct ir opd opv pn pv dom mv doc nodes nm inits sp ds inps outs vi qa mp meta tr fs cfg
-  (M := ModelProto_constructor ir [:: OperatorSetIdProto_constructor opd opv] pn pv dom mv doc
-          (Some (GraphProto_constructor nodes nm inits sp ds inps outs vi qa mp)) meta tr fs cfg)
+  (M := ModelProto.constructor ir [:: OperatorSetIdProto.constructor opd opv] pn pv dom mv doc
+          (Some (GraphProto.constructor nodes nm inits sp ds inps outs vi qa mp)) meta tr fs cfg)
   (Hm : model_well_formed M) xs inputs (i : 'I_(size outs)) :
   inputs_mean (fun i => input_value_info_ok Hm (mem_tnth i (in_tuple (graph_inputs M)))) xs inputs ->
   exists t, onnx_evaluator_recursive (size (graph_items nodes inps inits)).+1 xs
@@ -361,7 +361,7 @@ Proof.
 case: m Hm inputs => ir [|[opd [opv|]] [|? ?]] pn pv dom mv doc [[nodes nm inits sp ds inps outs vi qa mp]|]
   meta tr fs cfg Hm; try by move: Hm; rewrite /model_well_formed /=.
 move=> inputs Xok.
-have Hop : valid_opset (OperatorSetIdProto_constructor opd (Some opv)) by case/andP: (Hm).
+have Hop : valid_opset (OperatorSetIdProto.constructor opd (Some opv)) by case/andP: (Hm).
 set items := graph_items nodes inps inits.
 have [ys [Eys R]] : exists ys,
     escapeSequenceExtractor.list_error_option_to_error_option_list
