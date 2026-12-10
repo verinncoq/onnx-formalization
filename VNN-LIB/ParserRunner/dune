@@ -1,0 +1,14 @@
+(rocq.extraction
+ (prelude vnnlib_parser_extraction)
+ (extracted_modules rocq_vnnlib_parser)
+ (theories Stdlib MenhirLib ONNXFormalization.VNNLIB.Parser))
+
+(library
+ (name rocq_vnnlib_parser)
+ (modules rocq_vnnlib_parser)
+ (flags (:standard -w -a)))
+
+(executable
+ (name vnnlib_parser_runner)
+ (modules vnnlib_parser_runner)
+ (libraries rocq_vnnlib_parser))
