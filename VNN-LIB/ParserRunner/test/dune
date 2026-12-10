@@ -12,3 +12,14 @@
 (rule
  (alias runtest)
  (action (diff expected.txt output.txt)))
+
+; Compile assumptions.v against the built parser and keep what Print Assumptions says.
+(rule
+ (deps (glob_files ../../Parser/*.vo))
+ (action
+  (with-stdout-to assumptions.txt
+   (run rocq compile -Q ../../Parser ONNXFormalization.VNNLIB.Parser %{dep:assumptions.v}))))
+
+(rule
+ (alias runtest)
+ (action (diff assumptions.expected assumptions.txt)))
