@@ -1,0 +1,15 @@
+OK      official/acc.vnnlib  networks=1 assertions=8
+OK      official/cartpole.vnnlib  networks=1 assertions=9
+OK      official/drones.vnnlib  networks=1 assertions=25
+OK      official/dubinsrejoin.vnnlib  networks=1 assertions=17
+OK      official/intermediate_nodes.vnnlib  networks=1 assertions=10
+OK      official/lunarlander.vnnlib  networks=1 assertions=17
+OK      official/mnist.vnnlib  networks=1 assertions=8
+OK      official/multiple_networks.vnnlib  networks=3 assertions=12
+OK      official/single_network.vnnlib  networks=1 assertions=10
+OK      official/test_linearise.vnnlib  networks=1 assertions=21
+LEX     errors/bad_character.vnnlib  at character 114: no token matches
+PARSE   errors/keyword_as_name.vnnlib
+PARSE   errors/negation_without_space.vnnlib
+PARSE   errors/no_assertion.vnnlib
+PARSE   errors/space_in_keyword.vnnlib

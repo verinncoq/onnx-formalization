@@ -1,0 +1,29 @@
+(vnnlib-version <2.0>)
+; cartpole property unsafe_44
+
+(declare-network cartpole
+    (declare-input X Real [4])
+    (declare-output Y Real [2])
+)
+
+
+; Input 0
+(assert (<= X[0] -0.04762885010058087))
+(assert (>= X[0] -0.05549104989941913))
+
+; Input 1
+(assert (<= X[1] -0.42823175010058084))
+(assert (>= X[1] -0.43609394989941913))
+
+; Input 2
+(assert (<= X[2] -0.029765507100580874))
+(assert (>= X[2] -0.03762770689941913))
+
+; Input 3
+(assert (<= X[3] 0.41134799989941917))
+(assert (>= X[3] 0.4034858001005809))
+
+; unsafe if command is [0] (spec type maximal) 
+(assert 
+(<= Y[1] Y[0])
+)

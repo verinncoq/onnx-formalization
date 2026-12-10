@@ -1,0 +1,14 @@
+; Run the parser on the test files and compare with expected.txt.
+; The runner exits with 1 when some file is rejected, which the error files are meant to be.
+(rule
+ (deps
+  (glob_files official/*.vnnlib)
+  (glob_files errors/*.vnnlib))
+ (action
+  (with-stdout-to output.txt
+   (with-accepted-exit-codes 1
+    (run %{exe:../vnnlib_parser_runner.exe} %{deps})))))
+
+(rule
+ (alias runtest)
+ (action (diff expected.txt output.txt)))

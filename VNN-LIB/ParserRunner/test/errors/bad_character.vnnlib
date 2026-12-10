@@ -1,0 +1,3 @@
+(vnnlib-version <2.0>)
+(declare-network N (declare-input X Real [2]) (declare-output Y Real []))
+(assert (>= X[0] $))
