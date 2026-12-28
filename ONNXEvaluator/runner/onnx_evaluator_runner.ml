@@ -167,12 +167,10 @@ let convert_output_tensors (tensors: Rocq_onnx_evaluator.TensorProto.coq_TensorP
   in
   
   let convert_tensor tensor : (string list * string list) Rocq_onnx_evaluator.error_option =
-    match Rocq_onnx_evaluator.matrix_float32_of_tensor tensor with
-    | Rocq_onnx_evaluator.Success matrix ->
-        let string_matrix = Rocq_onnx_evaluator.string_matrix_of_matrix_float32 matrix in
-        let values = Rocq_onnx_evaluator.convert_to_row_major string_matrix in
-        let (height, width) = Rocq_onnx_evaluator.shape0 matrix in
-        let dims = [nat_to_string height; nat_to_string width] in
+    match Rocq_onnx_evaluator.get_float32 tensor with
+    | Rocq_onnx_evaluator.Success floats ->
+        let values = List.map Rocq_onnx_evaluator.string_of_float32 floats in
+        let dims = List.map Rocq_onnx_evaluator.string_of_int64 (Rocq_onnx_evaluator.dims_of tensor) in
         Rocq_onnx_evaluator.Success (values, dims)
     | Rocq_onnx_evaluator.Error e -> Rocq_onnx_evaluator.Error e
   in

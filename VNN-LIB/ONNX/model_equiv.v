@@ -1,6 +1,6 @@
 (** * The evaluator against the semantics, for a whole model
 
-[onnx_evaluator_correct]: on a well-formed model and user inputs that mean
+[semantics_equiv]: on a well-formed model and user inputs that mean
 the semantic inputs, the evaluator succeeds and its outputs mean the
 outputs of [interp_model].
 
@@ -22,7 +22,7 @@ From ONNXFormalization.ProtobufDatatypes Require Export float.
 From ONNXFormalization.ProtobufDatatypes Require Export int.
 From ONNXFormalization.ProtobufDatatypes Require Export bytes.
 From Flocq Require Import Bits.
-From ONNXFormalization.VNNLIB.ONNX Require Import Syntax Semantics mc_inst real inst_syntax.
+From ONNXFormalization.VNNLIB.ONNX Require Import Syntax Semantics mc_inst qTensor real inst_syntax.
 From ONNXFormalization.VNNLIB.ONNX Require Import well_formed_model inst_sem.
 From ONNXFormalization.VNNLIB.ONNX Require Import equivalence proto_bridge.
 From ONNXFormalization.ONNXEvaluator Require Import onnx_evaluator.
@@ -351,7 +351,7 @@ move: (output_value_named _ _) F; case: (tnth _ i) => [[s|] ? ? ?] Hn //= F.
 by rewrite -/(find_vertex _ s) F; exact: Ew.
 Qed.
 
-Theorem onnx_evaluator_correct (m : ModelProto) (Hm : model_well_formed m) (xs : seq TensorProto)
+Theorem semantics_equiv (m : ModelProto) (Hm : model_well_formed m) (xs : seq TensorProto)
   inputs :
   inputs_mean (fun i => input_value_info_ok Hm (mem_tnth i (in_tuple (graph_inputs m)))) xs inputs ->
   exists ts : (size (graph_outputs m)).-tuple TensorProto,

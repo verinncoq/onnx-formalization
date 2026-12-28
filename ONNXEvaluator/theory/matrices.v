@@ -2,11 +2,11 @@ From Stdlib Require Import Strings.String.
 From Stdlib Require Import Lists.List. Import ListNotations.
 From Stdlib Require Import ZArith.
 
-From Flocq Require Import Bits BinarySingleNaN.
+From Flocq Require Import Bits.
 
 From ONNXFormalization.External Require Export error_option.
+From ONNXFormalization.ONNXEvaluator Require Export valid_types.
 From ONNXFormalization.ONNXConverter Require Export conversion_functions.
-
 
 (*general definitions*)
 
@@ -41,10 +41,6 @@ Fixpoint convert_to_row_major {T: Type} (m: matrix T) : list T :=
   | [] => []
   | h::t => h ++ (convert_to_row_major t)
   end.
-
-(*computes the logical AND of all elements in a bool matrix*)
-Definition matrix_and (m: matrix bool) : bool :=
-  fold_left andb (convert_to_row_major m) true.
 
 (*with the help of chat-gpt; returns the j'th column of m*)
 Fixpoint get_column {T: Type} (m : matrix T) (j : nat) : error_option (list T) :=
@@ -168,66 +164,31 @@ Definition broadcast_2d {T: Type} (dim1_a dim2_a: nat) (dims_b: list nat) (b: ma
 
 Close Scope nat_scope.
 
+(*arithmetic, for entries of any validType*)
 
-
-
-(*float32*)
-
-(*with the help of chat-gpt, computes the pairwise product between two lists*)
-Fixpoint list_product_float32 (a b: list float32) : error_option float32 :=
-  match a, b with
-  | x::xs, y::ys =>
-    match list_product_float32 xs ys with
-    | Success recursive => Success (b32_plus mode_NE (b32_mult mode_NE x y) recursive)
-    | Error e => Error e
-    end
-  | [], [] => Success (Binary.binary_normalize 24 128 eq_refl eq_refl mode_NE 0 0 false)
-  | _, _ => Error "Cannot compute dot product: row and column have not the same length (problably wrong dimension)"
-  end.
-
-Definition matrix_multiplicaiton_float32_helper (a b: matrix float32) (row: list float32) (j: nat) : error_option float32 :=
-  match get_column b j with
-  | Success c => list_product_float32 row c
-  | Error e => Error e
-  end.
-
-(*with the help of chat-gpt, computes the dot product between two matrices, returns error if shapes do not match*)
-Fixpoint matrix_multiplication_float32 (a b: matrix float32) : error_option (matrix float32) :=
-  match a with
-  | [] => Success []
-  | row_a :: rows_a =>
-    let num_columns_b := match b with
-    | [] => 0%nat
-    | row :: _ => length row
-    end in
-    match list_error_option_to_error_option_list 
-    (map (matrix_multiplicaiton_float32_helper a b row_a) (seq 0 num_columns_b))
-    [] with
-    | Success new_row => match matrix_multiplication_float32 rows_a b with
-      | Success recursive => Success (new_row::recursive)
-      | Error e => Error e
-      end
-    | Error e => Error e
-    end
-  end.
+(*scales the matrix by a factor a*)
+Definition scale_matrix {R : validType} (m : matrix R) (a : R) : matrix R :=
+  map (map (mul a)) m.
 
 (*computes the pairwise sum of two lists*)
-Fixpoint add_lists_float32 (a b: list float32) : error_option (list float32) :=
+Fixpoint add_lists {R : validType} (a b: list R) : error_option (list R) :=
   match a, b with
   | [], [] => Success []
-  | h1::t1, h2::t2 => match add_lists_float32 t1 t2 with
-    | Success recursive => Success ((b32_plus mode_NE h1 h2)::recursive)
-    | Error e => Error e
-    end
+  | h1::t1, h2::t2 => match add_lists t1 t2 with
+                      | Success recursive =>
+                          let new := add h1 h2 in
+                          Success (new::recursive)
+                      | Error e => Error e
+                      end
   | _, _ => Error "Add lists: lists must have the same length"
   end.
 
 (*computes the pairwise sum of two matrices*)
-Fixpoint matrix_addition_float32 (a b : matrix float32) : error_option (matrix float32) :=
+Fixpoint matrix_addition {R : validType} (a b : matrix R) : error_option (matrix R) :=
   match a, b with
   | [], [] => Success []
-  | ha::ta, hb::tb => match add_lists_float32 ha hb with
-    | Success new => match matrix_addition_float32 ta tb with
+  | ha::ta, hb::tb => match add_lists ha hb with
+    | Success new => match matrix_addition ta tb with
       | Success recursive => Success (new::recursive)
       | Error e => Error e
       end
@@ -236,31 +197,54 @@ Fixpoint matrix_addition_float32 (a b : matrix float32) : error_option (matrix f
   | _, _ => Error "Matrix addition: matrices must have the same shape"
   end.
 
-Definition scale_list_float32 (a : list float32) (s : float32) : list float32 :=
-  map (b32_mult mode_NE s) a.
-
-(*scales the matrix by a factor s*)
-Definition scale_matrix_float32 (a: matrix float32) (s: float32) : matrix float32 :=
-  map (map (b32_mult mode_NE s)) a.
-
-(*converts the whole matrix into a readable string*)
-Definition string_matrix_of_matrix_float32 (m: matrix float32) : matrix string :=
-  map (map string_of_float32) m.
-
-(*pointwise comparison operators for float32, following IEEE-754 semantics via
-  b32_compare: NaN compares unordered, so eq/lt/le/gt/ge are false and neq is
-  true whenever either operand is NaN*)
-
-Section Binary.
-Context {prec emax : Z}.
-
-Definition binary_eq (x y : Binary.binary_float prec emax) : bool :=
-  match Binary.Bcompare prec emax x y with
-  | Some Eq => true
-  | _ => false
+(*with the help of chat-gpt, computes the dot product of two lists*)
+Fixpoint list_product {R : validType} (a b : list R) : error_option R :=
+  match a, b with
+  | x::xs, y::ys =>
+      match list_product xs ys with
+      | Success recursive =>
+          let result := add (mul x y) recursive in
+          Success result
+      | Error e => Error e
+      end
+  | [], [] => Success zero
+  | _, _ => Error "Cannot compute dot product: row and column have not the same length (problably wrong dimension)"
   end.
 
-Definition binary_neq (x y: Binary.binary_float prec emax) : bool := negb (binary_eq x y).
+(*computes one entry of the product: the dot product of row with column j of b*)
+Definition matrix_multiplicaiton_helper {R : validType} (a b : matrix R)
+  (row: list R) (j: nat) : error_option R :=
+  match get_column b j with
+  | Success c => list_product row c
+  | Error e => Error e
+  end.
+
+(*with the help of chat-gpt, computes the product of two matrices, returns error if shapes do not match*)
+Fixpoint matrix_multiplication {R : validType} (a b : matrix R)
+  : error_option (matrix R) :=
+  match a with
+  | [] => Success []
+  | row_a :: rows_a =>
+      let num_columns_b := match b with
+                           | [] => 0%nat
+                           | row :: _ => length row
+                           end in
+      match list_error_option_to_error_option_list 
+              (map (matrix_multiplicaiton_helper a b row_a) (seq 0 num_columns_b))
+    [] with
+    | Success new_row => match matrix_multiplication rows_a b with
+      | Success recursive => Success (new_row::recursive)
+      | Error e => Error e
+      end
+    | Error e => Error e
+    end
+  end.
+
+(*comparison of entries*)
+
+(*float comparisons follow IEEE-754 semantics: they are false whenever either operand is NaN*)
+Section Binary.
+Context {prec emax : Z}.
 
 Definition binary_lt (x y: Binary.binary_float prec emax) : bool :=
   match Binary.Bcompare prec emax x y with
@@ -274,328 +258,6 @@ Definition binary_le (x y: Binary.binary_float prec emax) : bool :=
   | _ => false
   end.
 
-Definition binary_gt (x y: Binary.binary_float prec emax) : bool :=
-  match Binary.Bcompare prec emax x y with
-  | Some Gt => true
-  | _ => false
-  end.
-
-Definition binary_ge (x y: Binary.binary_float prec emax) : bool :=
-  match Binary.Bcompare prec emax x y with
-  | Some Gt | Some Eq => true
-  | _ => false
-  end.
-
-(*computes the pairwise comparison of two lists, using op to compare elements*)
-Fixpoint compare_lists_binary
-(op: Binary.binary_float prec emax -> Binary.binary_float prec emax -> bool)
-(a b: list (Binary.binary_float prec emax))
-  : error_option (list bool) :=
-  match a, b with
-  | [], [] => Success []
-  | h1::t1, h2::t2 => match compare_lists_binary op t1 t2 with
-    | Success recursive => Success ((op h1 h2)::recursive)
-    | Error e => Error e
-    end
-  | _, _ => Error "Compare lists: lists must have the same length"
-  end.
-
-(*computes the pairwise comparison of two matrices, using op to compare elements*)
-Fixpoint matrix_compare_binary
-(op: Binary.binary_float prec emax -> Binary.binary_float prec emax -> bool)
-(a b: matrix (Binary.binary_float prec emax))
-  : error_option (matrix bool) :=
-  match a, b with
-  | [], [] => Success []
-  | ha::ta, hb::tb => match compare_lists_binary op ha hb with
-    | Success new => match matrix_compare_binary op ta tb with
-      | Success recursive => Success (new::recursive)
-      | Error e => Error e
-      end
-    | Error e => Error e
-    end
-  | _, _ => Error "Matrix comparison: matrices must have the same shape"
-  end.
-
 End Binary.
 
-(*int32*)
-
-(*with the help of chat-gpt, computes the pairwise product between two lists*)
-Fixpoint list_product_int32 (a b : list int32) : error_option int32 :=
-  match a, b with
-  | x::xs, y::ys =>
-    let Z_x := Z_of_int32 x in
-    let Z_y := Z_of_int32 y in
-    match list_product_int32 xs ys with
-    | Success recursive =>
-      let result := Z_x * Z_y + (Z_of_int32 recursive) in
-      Success (int32_of_Z result)
-    | Error e => Error e
-    end
-  | [], [] => Success (Byte.x00, Byte.x00, Byte.x00, Byte.x00)
-  | _, _ => Error "Cannot compute dot product: row and column have not the same length (problably wrong dimension)"
-  end.
-
-Definition matrix_multiplicaiton_int32_helper (a b : matrix int32) (row: list int32) (j: nat) : error_option int32 :=
-  match get_column b j with
-  | Success c => list_product_int32 row c
-  | Error e => Error e
-  end.
-
-(*with the help of chat-gpt, computes the dot product between two matrices, returns error if shapes do not match*)
-Fixpoint matrix_multiplication_int32 (a b : matrix int32) : error_option (matrix int32) :=
-  match a with
-  | [] => Success []
-  | row_a :: rows_a =>
-    let num_columns_b := match b with
-    | [] => 0%nat
-    | row :: _ => length row
-    end in
-    match list_error_option_to_error_option_list 
-    (map (matrix_multiplicaiton_int32_helper a b row_a) (seq 0 num_columns_b))
-    [] with
-    | Success new_row => match matrix_multiplication_int32 rows_a b with
-      | Success recursive => Success (new_row::recursive)
-      | Error e => Error e
-      end
-    | Error e => Error e
-    end
-  end.
-
-(*computes the pairwise sum of two lists*)
-Fixpoint add_lists_int32 (a b: list int32) : error_option (list int32) :=
-  match a, b with
-  | [], [] => Success []
-  | h1::t1, h2::t2 => match add_lists_int32 t1 t2 with
-    | Success recursive =>
-      let new := int32_of_Z ((Z_of_int32 h1) + (Z_of_int32 h2)) in
-      Success (new::recursive)
-    | Error e => Error e
-    end
-  | _, _ => Error "Add lists: lists must have the same length"
-  end.
-
-(*computes the pairwise sum of two matrices*)
-Fixpoint matrix_addition_int32 (a b : matrix int32) : error_option (matrix int32) :=
-  match a, b with
-  | [], [] => Success []
-  | ha::ta, hb::tb => match add_lists_int32 ha hb with
-    | Success new => match matrix_addition_int32 ta tb with
-      | Success recursive => Success (new::recursive)
-      | Error e => Error e
-      end
-    | Error e => Error e
-    end
-  | _, _ => Error "Matrix addition: matrices must have the same shape"
-  end.
-
-Definition scale_list_int32 (a : list int32) (s : int32) : list int32 :=
-  let z_list := map Z_of_int32 a in
-  let scaled_z_list := map (Z.mul (Z_of_int32 s)) z_list in
-  map int32_of_Z scaled_z_list.
-
-(*scales the matrix by a factor s*)
-Definition scale_matrix_int32 (a: matrix int32) (s: int32) : matrix int32 :=
-  let z_matrix := map (map Z_of_int32) a in
-  let scaled_z_matrix := map (map (Z.mul (Z_of_int32 s))) z_matrix in
-  map (map int32_of_Z) scaled_z_matrix.
-
-(*converts the whole matrix into a readable string*)
-Definition string_matrix_of_matrix_int32 (m: matrix int32) : matrix string :=
-  map (map string_of_int32) m.
-
-(*pointwise comparison operators for int32*)
-
-Definition int32_eq (x y: int32) : bool := Z.eqb (Z_of_int32 x) (Z_of_int32 y).
-Definition int32_neq (x y: int32) : bool := negb (int32_eq x y).
-Definition int32_lt (x y: int32) : bool := Z.ltb (Z_of_int32 x) (Z_of_int32 y).
-Definition int32_le (x y: int32) : bool := Z.leb (Z_of_int32 x) (Z_of_int32 y).
-Definition int32_gt (x y: int32) : bool := Z.ltb (Z_of_int32 y) (Z_of_int32 x).
-Definition int32_ge (x y: int32) : bool := Z.leb (Z_of_int32 y) (Z_of_int32 x).
-
-(*computes the pairwise comparison of two lists, using op to compare elements*)
-Fixpoint compare_lists_int32 (op: int32 -> int32 -> bool) (a b: list int32) : error_option (list bool) :=
-  match a, b with
-  | [], [] => Success []
-  | h1::t1, h2::t2 => match compare_lists_int32 op t1 t2 with
-    | Success recursive => Success ((op h1 h2)::recursive)
-    | Error e => Error e
-    end
-  | _, _ => Error "Compare lists: lists must have the same length"
-  end.
-
-(*computes the pairwise comparison of two matrices, using op to compare elements*)
-Fixpoint matrix_compare_int32 (op: int32 -> int32 -> bool) (a b: matrix int32) : error_option (matrix bool) :=
-  match a, b with
-  | [], [] => Success []
-  | ha::ta, hb::tb => match compare_lists_int32 op ha hb with
-    | Success new => match matrix_compare_int32 op ta tb with
-      | Success recursive => Success (new::recursive)
-      | Error e => Error e
-      end
-    | Error e => Error e
-    end
-  | _, _ => Error "Matrix comparison: matrices must have the same shape"
-  end.
-
-
-
-(*int64*)
-
-(*with the help of chat-gpt, computes the pairwise product between two lists*)
-Fixpoint list_product_int64 (a b : list int64) : error_option int64 :=
-  match a, b with
-  | x::xs, y::ys =>
-    let Z_x := Z_of_int64 x in
-    let Z_y := Z_of_int64 y in
-    match list_product_int64 xs ys with
-    | Success recursive =>
-      let result := Z_x * Z_y + (Z_of_int64 recursive) in
-      Success (int64_of_Z result)
-    | Error e => Error e
-    end
-  | [], [] => Success (Byte.x00, Byte.x00, Byte.x00, Byte.x00, Byte.x00, Byte.x00, Byte.x00, Byte.x00)
-  | _, _ => Error "Cannot compute dot product: row and column have not the same length (problably wrong dimension)"
-  end.
-
-Definition matrix_multiplicaiton_int64_helper (a b : matrix int64) (row: list int64) (j: nat) : error_option int64 :=
-  match get_column b j with
-  | Success c => list_product_int64 row c
-  | Error e => Error e
-  end.
-
-(*with the help of chat-gpt, computes the dot product between two matrices, returns error if shapes do not match*)
-Fixpoint matrix_multiplication_int64 (a b : matrix int64) : error_option (matrix int64) :=
-  match a with
-  | [] => Success []
-  | row_a :: rows_a =>
-    let num_columns_b := match b with
-    | [] => 0%nat
-    | row :: _ => length row
-    end in
-    match list_error_option_to_error_option_list 
-    (map (matrix_multiplicaiton_int64_helper a b row_a) (seq 0 num_columns_b))
-    [] with
-    | Success new_row => match matrix_multiplication_int64 rows_a b with
-      | Success recursive => Success (new_row::recursive)
-      | Error e => Error e
-      end
-    | Error e => Error e
-    end
-  end.
-
-
-(*computes the pairwise sum of two lists*)
-Fixpoint add_lists_int64 (a b: list int64) : error_option (list int64) :=
-  match a, b with
-  | [], [] => Success []
-  | h1::t1, h2::t2 => match add_lists_int64 t1 t2 with
-    | Success recursive =>
-      let new := int64_of_Z ((Z_of_int64 h1) + (Z_of_int64 h2)) in
-      Success (new::recursive)
-    | Error e => Error e
-    end
-  | _, _ => Error "Add lists: lists must have the same length"
-  end.
-
-(*computes the pairwise sum of two matrices*)
-Fixpoint matrix_addition_int64 (a b : matrix int64) : error_option (matrix int64) :=
-  match a, b with
-  | [], [] => Success []
-  | ha::ta, hb::tb => match add_lists_int64 ha hb with
-    | Success new => match matrix_addition_int64 ta tb with
-      | Success recursive => Success (new::recursive)
-      | Error e => Error e
-      end
-    | Error e => Error e
-    end
-  | _, _ => Error "Matrix addition: matrices must have the same shape"
-  end.
-
-Definition scale_list_int64 (a : list int64) (s : int64) : list int64 :=
-  let z_list := map Z_of_int64 a in
-  let scaled_z_list := map (Z.mul (Z_of_int64 s)) z_list in
-  map int64_of_Z scaled_z_list.
-
-(*scales the matrix by a factor s*)
-Definition scale_matrix_int64 (a: matrix int64) (s: int64) : matrix int64 :=
-  let z_matrix := map (map Z_of_int64) a in
-  let scaled_z_matrix := map (map (Z.mul (Z_of_int64 s))) z_matrix in
-  map (map int64_of_Z) scaled_z_matrix.
-
-(*converts the whole matrix into a readable string*)
-Definition string_matrix_of_matrix_int64 (m: matrix int64) : matrix string :=
-  map (map string_of_int64) m.
-
-(*pointwise comparison operators for int64*)
-
 Definition int64_eq (x y: int64) : bool := Z.eqb (Z_of_int64 x) (Z_of_int64 y).
-Definition int64_neq (x y: int64) : bool := negb (int64_eq x y).
-Definition int64_lt (x y: int64) : bool := Z.ltb (Z_of_int64 x) (Z_of_int64 y).
-Definition int64_le (x y: int64) : bool := Z.leb (Z_of_int64 x) (Z_of_int64 y).
-Definition int64_gt (x y: int64) : bool := Z.ltb (Z_of_int64 y) (Z_of_int64 x).
-Definition int64_ge (x y: int64) : bool := Z.leb (Z_of_int64 y) (Z_of_int64 x).
-
-(*computes the pairwise comparison of two lists, using op to compare elements*)
-Fixpoint compare_lists_int64 (op: int64 -> int64 -> bool) (a b: list int64) : error_option (list bool) :=
-  match a, b with
-  | [], [] => Success []
-  | h1::t1, h2::t2 => match compare_lists_int64 op t1 t2 with
-    | Success recursive => Success ((op h1 h2)::recursive)
-    | Error e => Error e
-    end
-  | _, _ => Error "Compare lists: lists must have the same length"
-  end.
-
-(*computes the pairwise comparison of two matrices, using op to compare elements*)
-Fixpoint matrix_compare_int64 (op: int64 -> int64 -> bool) (a b: matrix int64) : error_option (matrix bool) :=
-  match a, b with
-  | [], [] => Success []
-  | ha::ta, hb::tb => match compare_lists_int64 op ha hb with
-    | Success new => match matrix_compare_int64 op ta tb with
-      | Success recursive => Success (new::recursive)
-      | Error e => Error e
-      end
-    | Error e => Error e
-    end
-  | _, _ => Error "Matrix comparison: matrices must have the same shape"
-  end.
-
-
-
-(*uint64*)
-
-(*pointwise comparison operators for uint64*)
-
-Definition uint64_eq (x y: uint64) : bool := Z.eqb (Z_of_uint64 x) (Z_of_uint64 y).
-Definition uint64_neq (x y: uint64) : bool := negb (uint64_eq x y).
-Definition uint64_lt (x y: uint64) : bool := Z.ltb (Z_of_uint64 x) (Z_of_uint64 y).
-Definition uint64_le (x y: uint64) : bool := Z.leb (Z_of_uint64 x) (Z_of_uint64 y).
-Definition uint64_gt (x y: uint64) : bool := Z.ltb (Z_of_uint64 y) (Z_of_uint64 x).
-Definition uint64_ge (x y: uint64) : bool := Z.leb (Z_of_uint64 y) (Z_of_uint64 x).
-
-(*computes the pairwise comparison of two lists, using op to compare elements*)
-Fixpoint compare_lists_uint64 (op: uint64 -> uint64 -> bool) (a b: list uint64) : error_option (list bool) :=
-  match a, b with
-  | [], [] => Success []
-  | h1::t1, h2::t2 => match compare_lists_uint64 op t1 t2 with
-    | Success recursive => Success ((op h1 h2)::recursive)
-    | Error e => Error e
-    end
-  | _, _ => Error "Compare lists: lists must have the same length"
-  end.
-
-(*computes the pairwise comparison of two matrices, using op to compare elements*)
-Fixpoint matrix_compare_uint64 (op: uint64 -> uint64 -> bool) (a b: matrix uint64) : error_option (matrix bool) :=
-  match a, b with
-  | [], [] => Success []
-  | ha::ta, hb::tb => match compare_lists_uint64 op ha hb with
-    | Success new => match matrix_compare_uint64 op ta tb with
-      | Success recursive => Success (new::recursive)
-      | Error e => Error e
-      end
-    | Error e => Error e
-    end
-  | _, _ => Error "Matrix comparison: matrices must have the same shape"
-  end.

@@ -7,7 +7,6 @@ From Flocq Require Import Bits.
 
 From ONNXFormalization.External Require Export error_option.
 From ONNXFormalization.ONNXConverter Require Export model bytes_converter.
-From ONNXFormalization.ONNXEvaluator Require Export matrices.
 
 HB.mixin Record isValidType T := {
     zero : T;

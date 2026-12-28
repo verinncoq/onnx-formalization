@@ -12,7 +12,7 @@ From ONNXFormalization.ProtobufDatatypes Require Export bytes.
 From Flocq Require Import Bits.
 From ONNXFormalization.VNNLIB.ONNX Require Import Syntax Semantics mc_inst qTensor real.
 From ONNXFormalization.VNNLIB.ONNX Require Import inst_syntax inst_sem.
-From ONNXFormalization.ONNXEvaluator Require Import onnx_evaluator op_comp op_add op_matmul op_neg apply_op.
+From ONNXFormalization.ONNXEvaluator Require Import onnx_evaluator apply_op.
 Import Order.TTheory.
 Import Order.DefaultSeqProdOrder.
 Import Order.DefaultProdOrder.
@@ -319,13 +319,3 @@ Definition wrapped_interp_gemm2 {R : validOpType} (alpha beta : R) (transA trans
         = (trans_shape transA (projT1 [tnth xs 0], projT1 (projT2 [tnth xs 0]))).2%:num)
   : 1.-tuple (T R) :=
   [tuple (interp_gemm_gen [tnth xs 0] [tnth xs 1] None alpha beta transA transB Hk isT)].
-
-(* Definition well_sized_gemm2 {R : validOpType} (attribs : seq AttributeProto) *)
-(*   (xs : 3.-tuple (sized_t R)) : sized_t R := *)
-(*   match gemm_3 attribs (map val xs) with *)
-(*   | Success xs => xs *)
-(*   | Error _ => _ *)
-(*   end. *)
-
-(* Lemma gemm2_morph {R: validOpType} *)
-(*   : {morph interp_t : x / well_sized_gemm x >-> *)

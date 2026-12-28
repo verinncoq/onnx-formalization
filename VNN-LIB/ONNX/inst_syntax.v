@@ -12,7 +12,7 @@ From ONNXFormalization.ProtobufDatatypes Require Export bytes.
 From Flocq Require Import Bits.
 From ONNXFormalization.VNNLIB.ONNX Require Import Syntax Semantics mc_inst real.
 From ONNXFormalization.VNNLIB.ONNX Require Export well_formed_model.
-From ONNXFormalization.ONNXEvaluator Require Import onnx_evaluator op_comp op_add op_matmul op_neg.
+From ONNXFormalization.ONNXEvaluator Require Import onnx_evaluator.
 Import Order.TTheory.
 Import Order.DefaultSeqProdOrder.
 Import Order.DefaultProdOrder.

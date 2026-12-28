@@ -5,8 +5,6 @@ From ONNXFormalization.VNNLIB.ONNX Require Import Syntax Semantics.
 From mathcomp Require Import boot algebra order reals.
 From mathcomp Require Import interval_inference.
 From HB Require Import structures.
-(* From Stdlib Require Import Rdefinitions. *)
-(* From mathcomp Require Import Rstruct. *)
 
 Import EqNotations.
 Section RealSyntax.
@@ -120,30 +118,12 @@ Proof.
   by rewrite (trans _ _ _ hab hbc) (IH _ _ h12 h23).
 Qed.
 
-Lemma all2Sym {A B : Type}
-  {rAB : A -> B -> bool} {rBA : B -> A -> bool}
-  (sym : forall {a} {b}, rAB a b = rBA b a)
-  {s1 : seq A} {s2 : seq B} :
-    all2 rAB s1 s2 = all2 rBA s2 s1.
-Proof.
-  elim: s1 s2 => [|a s1 IH] [|b s2] //=.
-  rewrite (sym a b).
-  by case: (rBA b a) => /=.
-Qed.
-
 Lemma TensorShapesMatchTrans {t1 t2 t3 : eqType} {x1 : TensorType t1}
   {x2 : TensorType t2} {x3 : TensorType t3}
   : TensorShapesMatch x1 x2 -> TensorShapesMatch x2 x3 -> TensorShapesMatch x3 x1.
 Proof.
 rewrite /TensorShapesMatch.
 by move=> /eqP -> /eqP ->.
-Qed.
-
-Lemma TensorShapesMatchSym {t1 t2 : eqType} {x1 : TensorType t1}
-  {x2 : TensorType t2} : TensorShapesMatch x1 x2 = TensorShapesMatch x2 x1.
-Proof.
-  rewrite /TensorShapesMatch.
-  by rewrite eq_sym.
 Qed.
 
 Lemma NetworkShapesMatchTrans {t1 t2 t3 : eqType} {y1 : NetworkType t1}
@@ -156,14 +136,6 @@ Proof.
   move=> /andP[i12 o12] /andP[i23 o23].
   by rewrite (all2Trans (@TensorShapesMatchTrans t1 t2 t3) i12 i23)
        (all2Trans (@TensorShapesMatchTrans t1 t2 t3) o12 o23).
-Qed.
-
-Lemma NetworkShapesMatchSym {t1 t2 : eqType} {y1 : NetworkType t1}
-  {y2 : NetworkType t2} : NetworkShapesMatch y1 y2 = NetworkShapesMatch y2 y1.
-Proof.
-  case: y1 => [[in1 Hin1] [out1 Hout1]].
-  case: y2 => [[in2 Hin2] [out2 Hout2]] /=.
-  by rewrite !(all2Sym (@TensorShapesMatchSym t1 t2)).
 Qed.
 
 Section RealModelEq.
@@ -248,8 +220,6 @@ case: m out => runtimeNetworkType runtimeNetwork sameShape /=.
 case=> runtimeNodeType runtimeNode sameNodeShape.
 apply (realNetwork _ _ _ _ _ runtimeNetwork sameShape inp runtimeNode sameNodeShape).
 Qed.
-
-Definition test : ElementType realSyntax := real.
 
 Section TensorPOrder.
 

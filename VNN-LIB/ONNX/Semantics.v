@@ -34,10 +34,6 @@ Definition TensorOp2 (n : TensorType ElementType)
 Definition TensorComp (n : TensorType ElementType) :=
 TensorSemantics n -> TensorSemantics n -> bool.
 
-Definition NetworkSemantics (inputTypes : seq1 (TensorType ElementType))
-                                (outputType : TensorType ElementType) : Type :=
-TensorsSemantics inputTypes -> TensorSemantics outputType.
-
 End Semantics.
 
 Record NetworkTheorySemantics (syn : NetworkTheorySyntax) := {

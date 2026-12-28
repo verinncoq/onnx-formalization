@@ -6,10 +6,6 @@ From ONNXFormalization.VNNLIB.Core Require Import Syntax.
 
 Open Scope ring_scope.
 
-(* Parameter G : NetworkDeclarations. *)
-(* Parameter n : NetworkTheorySyntax. *)
-(* Parameter n' : NetworkTheorySemantics n. *)
-
 Section Decls.
 Context {n : NetworkTheorySyntax} (n' : NetworkTheorySemantics n).
 
@@ -37,7 +33,6 @@ Definition createNetworkVariableValues {d} (impl : NetworkImplementation d)
   (ia : InputAssignment d) : NetworkVariableValues d :=
   let network := Syntax.model d impl in
   let hiddenNodeMapping := hiddenNodeMapping d impl in
-  (* let networkImplementation network hiddenNodeMapping := impl in *)
   let inputs : InputValues d := (fun i => theoryTensor n n' (ia i)) in
   let hidden : HiddenValues d := (fun i => (Semantics.model n n' network inputs
                                               (hiddenNodeMapping i))) in

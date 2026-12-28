@@ -6,7 +6,7 @@ can be compared entry by entry.  Each construction used by the semantics of
 matrix operators has one lemma saying how it transforms [F]:
 - [fget_tensor_of_mx]: the output, read with [fget];
 - [mx_is_le2], [mx_is_bcast2]: an input of rank at most 2, from [fget];
-- [mx_is_trans], [mx_is_cast], [mx_is_bcast_mx], [mx_is_map2]: the
+- [mx_is_trans], [mx_is_cast], [mx_is_bcast_mx]: the
   transformations in between;
 - [big_ord_foldr]: a [\big] sum as the [foldr] the evaluator computes. *)
 
@@ -233,10 +233,6 @@ Qed.
 Lemma mx_is_cast {R m n m' n'} (E : (m = m') * (n = n')) (M : 'M[R]_(m, n)) F :
   mx_is M F -> mx_is (castmx E M) F.
 Proof. by move=> HM i j; rw castmxE HM. Qed.
-
-Lemma mx_is_map2 {R S U m n} (f : R -> S -> U) (A : 'M[R]_(m, n)) (B : 'M[S]_(m, n)) F G :
-  mx_is A F -> mx_is B G -> mx_is (map2_mx f A B) (fun i j => f (F i j) (G i j)).
-Proof. by move=> HA HB i j; rw mxE HA HB. Qed.
 
 Lemma val_bidx_pos (m : {posnum nat}) k :
   nat_of_ord (bidx_pos m k) = if k < m%:num then k else 0.

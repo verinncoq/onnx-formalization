@@ -11,7 +11,7 @@ From ONNXFormalization.ProtobufDatatypes Require Export int.
 From ONNXFormalization.ProtobufDatatypes Require Export bytes.
 From Flocq Require Import Bits.
 From ONNXFormalization.VNNLIB.ONNX Require Import Syntax Semantics.
-From ONNXFormalization.ONNXEvaluator Require Import onnx_evaluator op_comp op_add op_matmul op_neg valid_types.
+From ONNXFormalization.ONNXEvaluator Require Import onnx_evaluator valid_types.
 Import Order.TTheory.
 Import Order.DefaultSeqProdOrder.
 Import Order.DefaultProdOrder.
@@ -24,7 +24,6 @@ HB.mixin Record validType_hasOps T & isValidType T := {
 
 #[short(type="validOpType")]
 HB.structure Definition ValidOp := {T of Equality T & validType_hasOps T}.
-(* Check (forall (R : validOpType), R : eqType). *)
 
 Definition DataType_TensorProtoEq : rel DataType_TensorProto :=
   fun t1 t2 =>
@@ -141,23 +140,9 @@ Definition binaryEq : rel (Binary.binary_float prec emax) :=
     | Binary.B754_zero s, Binary.B754_zero s' => s == s'
     | Binary.B754_infinity s, Binary.B754_infinity s' => s == s'
     | Binary.B754_nan s m e, Binary.B754_nan s' m' e' => (s == s') && (m =? m')%positive
-    | Binary.B754_finite s m e x, Binary.B754_finite s' m' e' x' => (s == s') && (m =? m')%positive && (Z.eqb e e') (* && x == x' *)
+    | Binary.B754_finite s m e x, Binary.B754_finite s' m' e' x' => (s == s') && (m =? m')%positive && (Z.eqb e e') 
     | _, _ => false
     end.
-
-Lemma binaryEq_sym (f1 : (Binary.binary_float prec emax)) : binaryEq f1 f1.
-Proof.
-  case f1=> //= s /=.
-  - by move=> ? ?; apply/andP; split; last apply/Pos.eqb_eq.
-  - move=> m e _.
-    apply/andP.
-    split.
-      apply/andP.
-      split.
-        by apply/eqP.
-      by apply/Pos.eqb_eq.
-    by apply/Z.eqb_eq.
-Qed.
 
 Definition binaryEqP : Equality.axiom binaryEq.
 Proof.

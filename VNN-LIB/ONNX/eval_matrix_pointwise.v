@@ -262,9 +262,6 @@ case: h => // h; case: w => // w _ _.
 by rw lmxS /= !List_lengthE size_map size_iota /lmx size_map size_iota.
 Qed.
 
-Lemma size_lmx {A} h w (F : nat -> nat -> A) : size (lmx h w F) = h.
-Proof. by rw /lmx size_map size_iota. Qed.
-
 (** ** Broadcasting
 
 For an h by w matrix that broadcasts to n by p ([bcast_ok]), [broadcast_2d]
@@ -285,11 +282,6 @@ case: h h0 => [|[|h]] // _; case: w w0 => [|[|w]] // _ /=.
   by rw transposeE.
 - by move=> /andP [/eqP <- /eqP <-]; rw !Nat.eqb_refl.
 Qed.
-
-(** A one-element matrix is broadcast as a scalar, whatever its dims. *)
-Lemma broadcast_2d_scalarE {A} n p dims (x : A) :
-  broadcast_2d n p dims [:: [:: x]] = Success (lmx n p (fun _ _ => x)).
-Proof. by rw /broadcast_2d !List_repeatE. Qed.
 
 (** ** The transA / transB attributes *)
 

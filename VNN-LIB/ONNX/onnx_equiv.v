@@ -7,8 +7,11 @@ xs that match the declared graph inputs,
 
 where [interpP] reads a sized TensorProto as a semantic value (the
 TensorProto analogue of [interp]), and [inputs_of xs] are the semantic
-inputs read from xs with [interpP].  It is [onnx_evaluator_correct] of
-[model_equiv], restated as an equation. *)
+inputs read from xs with [interpP].  It is [semantics_equiv] of
+[model_equiv], restated as an equation.
+
+[evaluation_cannot_fail]: under the same conditions the evaluator
+succeeds. *)
 
 Set Warnings "-notation-overridden,-ambiguous-paths".
 From ONNXFormalization.ONNXConverter Require Import model.
@@ -33,15 +36,13 @@ Local Open Scope nat_scope.
 
 (** ** Sized TensorProtos and what they mean *)
 
-Definition sproto := {t : TensorProto | tensorProtoSized t}.
-
 (** The meaning of a sized TensorProto: [interp] for TensorProtos. *)
-Definition interpP (t : sproto) : {x : Elem & T (denote x)} := tensorProto_elem (val t) (valP t).
+Definition interpP (t : sized_proto) : {x : Elem & T (denote x)} := tensorProto_elem t (valP t).
 
-Definition interpP_t {k} (ts : k.-tuple sproto) : k.-tuple {x : Elem & T (denote x)} :=
+Definition interpP_t {k} (ts : k.-tuple sized_proto) : k.-tuple {x : Elem & T (denote x)} :=
   map_tuple interpP ts.
 
-Lemma vrel_interpP (t : sproto) : vrel (val t) (interpP t).
+Lemma vrel_interpP (t : sized_proto) : vrel t (interpP t).
 Proof. by exists (valP t). Qed.
 
 (** ** [interpP] is injective on the [qTensor] quotient
@@ -50,6 +51,59 @@ Two sized TensorProtos mean the same exactly when they are equal in
 [qTensor], i.e. agree on dims, data_type and the data field it selects.
 Fields the meaning ignores (name, doc string, raw_data, ...) can differ,
 so injectivity holds up to the quotient and not on raw TensorProtos. *)
+
+(** *** [int32_of_Z] and [int64_of_Z] only read their input modulo 2^32 and 2^64 *)
+
+Local Open Scope Z_scope.
+
+Lemma div_mod_byte (z b c : Z) : 0 < b -> 0 < c ->
+  ((z mod (b * (256 * c))) / b) mod 256 = (z / b) mod 256.
+Proof.
+move=> Hb Hc.
+have E : z = z mod (b * (256 * c)) + (c * (z / (b * (256 * c))) * 256) * b.
+  have H := Z.div_mod z (b * (256 * c)); lia.
+by rw [in RHS]E Z.div_add ?Z.mod_add //; lia.
+Qed.
+
+Lemma int32_of_Z_mod (z : Z) : int32_of_Z (z mod 4294967296) = int32_of_Z z.
+Proof.
+  unfold int32_of_Z, uint32_of_Z. cbv beta zeta.
+  repeat f_equal;
+  (match goal with
+    | |- (match Byte.of_N (Z.to_N (?x mod 256)) with Some _ => _ | None => _ end) =
+         (match Byte.of_N (Z.to_N (?y mod 256)) with Some _ => _ | None => _ end) =>
+        replace (x mod 256) with (y mod 256); [reflexivity|]
+    end;
+    match goal with
+    | |- (?z / ?b) mod 256 = ((?z mod ?M) / ?b) mod 256 =>
+        symmetry; replace M with (b * (256 * (M / (b * 256)))) by reflexivity;
+        apply div_mod_byte; reflexivity
+    | |- ?z mod 256 = (?z mod ?M) mod 256 =>
+        have := div_mod_byte z 1 (M / 256) Logic.eq_refl Logic.eq_refl;
+        rw !Z.div_1_r Z.mul_1_l; change (256 * (M / 256)) with M; by move=> ->
+    end).
+Qed.
+
+Lemma int64_of_Z_mod (z : Z) : int64_of_Z (z mod 18446744073709551616) = int64_of_Z z.
+Proof.
+  unfold int64_of_Z, uint64_of_Z. cbv beta zeta.
+  repeat f_equal;
+  (match goal with
+    | |- (match Byte.of_N (Z.to_N (?x mod 256)) with Some _ => _ | None => _ end) =
+         (match Byte.of_N (Z.to_N (?y mod 256)) with Some _ => _ | None => _ end) =>
+        replace (x mod 256) with (y mod 256); [reflexivity|]
+    end;
+    match goal with
+    | |- (?z / ?b) mod 256 = ((?z mod ?M) / ?b) mod 256 =>
+        symmetry; replace M with (b * (256 * (M / (b * 256)))) by reflexivity;
+        apply div_mod_byte; reflexivity
+    | |- ?z mod 256 = (?z mod ?M) mod 256 =>
+        have := div_mod_byte z 1 (M / 256) Logic.eq_refl Logic.eq_refl;
+        rw !Z.div_1_r Z.mul_1_l; change (256 * (M / 256)) with M; by move=> ->
+    end).
+Qed.
+
+Local Close Scope Z_scope.
 
 (** *** Integers read back from their bytes *)
 
@@ -196,37 +250,41 @@ all: try (case=> -[x Hx] /= [E1 E2 Es Ef]; congruence).
   by case=> -> ->.
 Qed.
 
-Lemma interpP_inj (t1 t2 : sproto) :
-  interpP t1 = interpP t2 <-> (val t1 = val t2 %[mod qTensor])%qT.
+Lemma interpP_inj (t1 t2 : sized_proto) :
+  interpP t1 = interpP t2 <-> (t1 = t2 %[mod qTensor])%qT.
 Proof.
-have C := canon_content (val t1) (val t2) (valP t1) (valP t2).
+have C := canon_content t1 t2 (valP t1) (valP t2).
 split => [E | /qtensor_eqmodP/eqP/C E].
   by apply/qtensor_eqmodP/eqP/C; apply: (proj1 (tensorProto_elem_inj _ (valP t1) _ (valP t2))).
 exact: (proj2 (tensorProto_elem_inj _ (valP t1) _ (valP t2))).
 Qed.
 
+(** Passing to the quotient keeps the meaning. *)
+Lemma interp_pi (t : sized_proto) : interpP (\pi_sized_qTensor t)%qT = interpP t.
+Proof. by apply/interpP_inj/sized_qtensor_piE; exact: sized_qtensor_piK. Qed.
+
 (** ** The semantic inputs, read from the user tensors *)
 
 (** The user tensor for a graph input: the only one of its name. *)
-Definition input_proto (xs : seq sproto) (v : ValueInfoProto) : option sproto :=
+Definition input_proto (xs : seq sized_proto) (v : ValueInfoProto) : option sized_proto :=
   if value_name v is Some nm then
-    if [seq t <- xs | tensor_has_name nm (val t)] is [:: t] then Some t else None
+    if [seq t : sized_proto <- xs | tensor_has_name nm t] is [:: t] then Some t else None
   else None.
 
 (** A user tensor has the dtype and dims a graph input declares. *)
-Definition input_typed (v : ValueInfoProto) (t : sproto) : bool :=
+Definition input_typed (v : ValueInfoProto) (t : sized_proto) : bool :=
   (value_tensor_type v == Some (sval (projT1 (interpP t)))) &&
   (omap (map int64_to_dim) (value_dims v) == Some (shape_dims (interpP t))).
 
-Definition input_ok (xs : seq sproto) (v : ValueInfoProto) : bool :=
+Definition input_ok (xs : seq sized_proto) (v : ValueInfoProto) : bool :=
   if input_proto xs v is Some t then input_typed v t else false.
 
 (** Every graph input has one user tensor, of its declared type. *)
-Definition inputs_typed (m : ModelProto) (xs : seq sproto) : bool :=
+Definition inputs_typed (m : ModelProto) (xs : seq sized_proto) : bool :=
   all (input_ok xs) (graph_inputs m).
 
 (** The semantic value of a graph input, read from its user tensor. *)
-Definition input_value (v : ValueInfoProto) (Hv : value_info_ok v) (o : option sproto)
+Definition input_value (v : ValueInfoProto) (Hv : value_info_ok v) (o : option sized_proto)
   (H : if o is Some t then input_typed v t else false) : value_info_tensor v Hv :=
   match o as o0 return (if o0 is Some t then input_typed v t else false) -> value_info_tensor v Hv with
   | Some t => fun H => value_info_of v Hv (interpP t) (eqP (andP H).1) (eqP (andP H).2)
@@ -234,7 +292,7 @@ Definition input_value (v : ValueInfoProto) (Hv : value_info_ok v) (o : option s
   end H.
 
 (** The semantic inputs of m read from the user tensors xs. *)
-Definition inputs_of (m : ModelProto) (Hm : model_well_formed m) (xs : seq sproto)
+Definition inputs_of (m : ModelProto) (Hm : model_well_formed m) (xs : seq sized_proto)
   (H : inputs_typed m xs) :
   {dffun forall i : 'I_(size (graph_inputs m)),
      value_info_tensor (tnth (in_tuple (graph_inputs m)) i)
@@ -260,7 +318,7 @@ Lemma inputs_of_mean m Hm xs H :
 Proof.
 move=> i nm Hnm; rw ffunE.
 move: (allP H _ _); rw /input_ok /input_proto Hnm.
-case E: [seq t <- xs | tensor_has_name nm (val t)] => [|t [|? ?]] // Ht.
+case E: [seq t : sized_proto <- xs | tensor_has_name nm t] => [|t [|? ?]] // Ht.
 exists (val t).
   by rw -[RHS]/(map val [:: t]) -E filter_map.
 by rw (input_value_elem _ _ _ _ t) //; exact: vrel_interpP.
@@ -268,16 +326,26 @@ Qed.
 
 (** ** The theorem *)
 
-Theorem onnx_evaluator_equiv (m : ModelProto) (Hm : model_well_formed m) (xs : seq sproto)
+Theorem onnx_evaluator_equiv (m : ModelProto) (Hm : model_well_formed m) (xs : seq sized_proto)
   (H : inputs_typed m xs) :
-  exists ys : (size (graph_outputs m)).-tuple sproto,
+  exists ys : (size (graph_outputs m)).-tuple sized_proto,
     onnx_evaluator m (map val xs) = Success (map val ys) /\
     interpP_t ys = outputs_elem m Hm (interp_model m Hm (inputs_of m Hm xs H)).
 Proof.
-have [ts [E R]] := onnx_evaluator_correct m Hm _ _ (inputs_of_mean m Hm xs H).
+have [ts [E R]] := semantics_equiv m Hm _ _ (inputs_of_mean m Hm xs H).
 have Hs i : tensorProtoSized (tnth ts i) by case: (R i).
-exists [tuple exist _ (tnth ts i) (Hs i) | i < size (graph_outputs m)]; split.
+exists [tuple SizedProto (tnth ts i) (Hs i) | i < size (graph_outputs m)]; split.
   rw E; congr Success; rw -map_comp -[LHS](map_tnth_enum ts) /=; by apply: eq_map => i.
 apply: eq_from_tnth => i; rw /interpP_t /outputs_elem tnth_map !tnth_mktuple /interpP /=.
 case: (R i) => Hs2 E2; rw -E2; congr tensorProto_elem; exact: bool_irrelevance.
 Qed.
+
+(** The evaluator succeeds on a well-formed model when the user tensors fit
+its graph inputs.  The tensors [xs] are sized, i.e. their data fills their
+dims, and [inputs_typed m xs] says that every graph input has exactly one
+tensor of its name in [xs], with the dtype and dims it declares.  Other
+tensors in [xs] are ignored. *)
+Theorem evaluation_cannot_fail (m : ModelProto) (xs : seq sized_proto) :
+  model_well_formed m -> inputs_typed m xs ->
+  isSuccess (onnx_evaluator m (map val xs)).
+Proof. by move=> Hm H; have [ys [-> _]] := onnx_evaluator_equiv m Hm xs H. Qed.

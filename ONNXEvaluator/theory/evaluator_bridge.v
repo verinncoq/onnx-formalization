@@ -5,6 +5,7 @@ From Stdlib Require Import ZArith.
 From ONNXFormalization.External Require Import add_linefeed.
 From ONNXFormalization.ONNXConverter Require Export onnx_converter.
 From ONNXFormalization.ONNXEvaluator Require Export onnx_evaluator.
+From ONNXFormalization.ONNXEvaluator Require Import apply_op.
 
 (*Wrappers and helpers*)
 
@@ -77,11 +78,11 @@ Definition onnx_evaluator_wrapper (model: ModelProto) (input: list (string * lis
     let input_tensors := map float_tensor_wrapper float_tensors in
     let evaluate := onnx_evaluator model input_tensors in
     match evaluate with
-    | Success o => match list_error_option_to_error_option_list (map matrix_float32_of_tensor o) with
-      | Success matrices => 
-        let values := map convert_to_row_major (map string_matrix_of_matrix_float32 matrices) in
-        let dims := map shape matrices in
-        Success (combine values (map dims_of_shape dims))
+    | Success o => match list_error_option_to_error_option_list (map get_float32 o) with
+      | Success floats =>
+        let values := map (map string_of_float32) floats in
+        let dims := map (fun x => map string_of_int64 (dims_of x)) o in
+        Success (combine values dims)
       | Error e => Error e
       end
     | Error e => Error e

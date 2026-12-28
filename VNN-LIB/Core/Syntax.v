@@ -245,11 +245,6 @@ by apply/eqP.
 by apply/eqP.
 Qed.
 
-(* End Decls. *)
-(* Module ValidIsomorphicToTarget. *)
-(* Section ValidIsomorphicToTarget. *)
-(* Context {n : NetworkTheorySyntax}. *)
-
 (* TODO: Drop to bool *)
 Record ValidIsomorphicToTarget (name : Name) (d target : NetworkDeclaration) : Prop :=
   validIsomorphicTo {
@@ -305,9 +300,6 @@ by constructor.
 by case.
 Qed.
 
-(* Definition ValidNetworkEquivalences (ds : NetworkDeclarations) : bool := *)
-(*   all (fun d => is_valid_network_equivalence ds d (equivalence d)) ds. *)
-
 Fixpoint ValidNetworkEquivalences (ds : NetworkDeclarations) : bool :=
   match ds with
   | [::] => true
@@ -347,8 +339,6 @@ Definition OutputElementVariable : NetworkDeclarations -> ElementType n -> Type 
 (* This didnt work *)
 Local Notation "[ 'dims' ]" := (finfun_of_tuple [tuple]).
 Definition NumericLiteral (t : ElementType n) : eqType :=
-  (* TheoryTensor n (tensorType _ t (existT _ 0 [tuple])). *)
-(* TheoryTensor n (tensorType _ t (existT _ 0 (finfun_of_tuple [tuple]))). *)
   TheoryTensor n (tensorType _ t (existT _ 0 [dims])).
 
 Inductive ArithExpr (G : NetworkDeclarations) (t : ElementType n) :=
@@ -372,9 +362,7 @@ Inductive CompExpr (G : NetworkDeclarations) (t : ElementType n) :=
 Inductive BoolExpr (G : NetworkDeclarations) :=
 | literal : bool -> BoolExpr G
 | comparason : forall {t}, CompExpr G t -> BoolExpr G
-(* | and : seq1 (BoolExpr G) -> BoolExpr G *)
 | and : BoolExpr G -> seq (BoolExpr G) -> BoolExpr G
-(* | or : seq1 (BoolExpr G) -> BoolExpr G. *)
 | or : BoolExpr G -> seq (BoolExpr G) -> BoolExpr G.
 (* TODO: For these, I would prefer to use seq1, but I get an error I dont understand *)
 
@@ -401,19 +389,6 @@ Record NetworkImplementation (d : NetworkDeclaration) : Type :=
 
 Definition NetworkImplementations (G : NetworkDeclarations) : Type :=
   forall i : 'I_(size G), NetworkImplementation (tnth (in_tuple G) i).
-
-(* Fixpoint NetworkImplementations (I : NetworkDeclarations) : Type := *)
-(*   if I is d :: ds then NetworkImplementation d * NetworkImplementations ds *)
-(*   else unit. *)
-
-(* Definition NetworkImplementations := seq (sigT NetworkImplementation). *)
-
-(* Inductive NetworkImplementations : NetworkDeclarations -> Type := *)
-(* | NImplNil : NetworkImplementations [::] *)
-(* | NImplCons d ds : *)
-(*   NetworkImplementation d -> *)
-(* NetworkImplementations ds -> *)
-(* NetworkImplementations (d :: ds). *)
 
 Definition ModelsEqual {name : Name} {d1 d2 : NetworkDeclaration}
   (current : NetworkImplementation d1)

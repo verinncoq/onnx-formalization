@@ -40,9 +40,6 @@ Local Open Scope nat_scope.
 Definition of_tensor {R} (t : tensor R) : ft R :=
   FT (map int64_to_dim (tdims t)) (tdata t).
 
-Lemma of_sizedE {R} (t : sized_t R) : of_sized t = of_tensor (val t).
-Proof. by []. Qed.
-
 Lemma of_tensor_wf {R} (t : tensor R) : well_sized t -> ft_wf (of_tensor t).
 Proof.
 case/andP => pos /eqP sz.
