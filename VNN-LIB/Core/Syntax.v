@@ -311,12 +311,20 @@ Definition TensorVariableType :=
   NetworkDeclarations -> TensorType (ElementType n) -> eqType.
 
 Definition InputVariable : TensorVariableType :=
-  fun G d => {d' : NetworkDeclaration | (d' \in G) && HasInputDeclarationMatching d d'}.
+  fun G T => {i : 'I_(size G) &
+                 {j : 'I_(size (typeOfInputs (tnth (in_tuple G) i))) |
+                   tnth (in_tuple (typeOfInputs (tnth (in_tuple G) i))) j == T}}.
 
-Definition HiddenVariable : TensorVariableType :=
-  fun G d => {d' : NetworkDeclaration | (d' \in G) && HasHiddenDeclarationMatching d d'}.
+  Definition HiddenVariable : TensorVariableType :=
+    fun G T => {i : 'I_(size G) &
+                   {j : 'I_(size (hiddenDeclarations (tnth (in_tuple G) i))) |
+                     hiddenType (tnth (in_tuple (hiddenDeclarations (tnth (in_tuple G) i))) j) == T}}.
+
 Definition OutputVariable : TensorVariableType :=
-  fun G d => {d' : NetworkDeclaration | (d' \in G) && HasOutputDeclarationMatching d d'}.
+  fun G T => {i : 'I_(size G) &
+                 {j : 'I_(size (typeOfOutputs (tnth (in_tuple G) i))) |
+                   tnth (in_tuple (typeOfOutputs (tnth (in_tuple G) i ))) j == T}}.
+
 Record ElementVariable (TensorVariable : TensorVariableType)
                        (G : NetworkDeclarations)
                        (t : ElementType n) :=
@@ -401,84 +409,57 @@ Definition ModelsIsomorphic {name : Name} {d1 d2 : NetworkDeclaration}
   (pair : NetworkImplementation d2 * ValidIsomorphicToTarget name d1 d2)
   : bool := iso n (model d1 current) (targetShapesMatch _ _ _ pair.2) (model d2 (fst pair)).
 
-Lemma in_cons_tail {x d : NetworkDeclaration} {xs : seq NetworkDeclaration} :
-  x != d -> d \in x :: xs -> d \in xs.
-Proof.
-move=> ne; rewrite in_cons => /orP [/eqP exd | //].
-by move: ne; rewrite exd eqxx.
-Qed.
+Definition NetworkImplementationsP {x xs} (I : NetworkImplementations (x :: xs)) :
+  NetworkImplementation x * NetworkImplementations xs :=
+  (I ord0,
+   fun j => eq_rect _ NetworkImplementation (I (fintype.lift ord0 j)) _
+     (etrans (tnth_nth x (in_tuple (x :: xs)) (fintype.lift ord0 j))
+             (esym (tnth_nth x (in_tuple xs) j)))).
 
-Program Fixpoint find_implementation (G : NetworkDeclarations)
-  : NetworkImplementations G -> forall d : NetworkDeclaration, d \in G
-  -> NetworkImplementation d
-  :=
-match G as G' return NetworkImplementations G' -> forall d, d \in G' -> NetworkImplementation d with
-| [::] => fun I d H => False_rect _ (notF H)
-| x :: xs => fun I d H =>
-    match eqVneq x d with
-    | EqNotNeq e => eq_rect x NetworkImplementation _ d e
-    | NeqNotEq ne => find_implementation xs _ d (in_cons_tail ne H)
-    end
-end.
-Next Obligation.
-Proof.
-by suff <-: tnth (in_tuple (d::xs)) 0 = d.
-Qed.
-Next Obligation.
-move=> i.
-move: (I (fintype.lift ord0 i)).
-by rewrite !(tnth_nth x) /= add0n.
-Qed.
-
-Lemma NetworkImplementationsP {x xs} :
-  NetworkImplementations (x :: xs) -> NetworkImplementation x * NetworkImplementations xs.
-Proof.
-move=> I; split.
-- by have := I ord0; rewrite (tnth_nth x).
-- move=> j; have := I (fintype.lift ord0 j).
-  by rewrite !(tnth_nth x) /= add0n.
-Qed.
-
-Program Definition ModelsEquivalent {G} {d} (models : NetworkImplementations G)
-  (i : NetworkImplementation d) {e : NetworkEquivalence}
-  (networkVar : is_valid_network_equivalence G d e) : bool :=
-match e with
-| none => true
-| equal_to name =>
-    let find_in : (find (is_valid_equal_to_target name d) G < size G)%N
-      := eq_rect _ _ networkVar _
-                     ((has_find (is_valid_equal_to_target name d) G)) in
-    let d1 := nth d G (find (is_valid_equal_to_target name d) G) in
-    let P := ValidEqualToTargetP _ _ _ (nth_find d1 networkVar) in
-    ModelsEqual i ((find_implementation G models _ (mem_nth _ find_in)), P)
-| isomorphic_to name =>
-    let find_in := eq_rect _ _ networkVar _
-                     ((has_find (is_valid_isomorphic_to_target name d) G)) in
-    let d1 := nth d G (find (is_valid_isomorphic_to_target name d) G) in
-    let P := ValidIsomorphicToTargetP _ _ _ (nth_find d1 networkVar) in
-    ModelsIsomorphic i ((find_implementation G models _ (mem_nth _ find_in)), P)
-end.
+Definition ModelsEquivalent {G} {d} (models : NetworkImplementations G)
+  (i : NetworkImplementation d) {e : NetworkEquivalence} :
+  is_valid_network_equivalence G d e -> bool :=
+  match e return is_valid_network_equivalence G d e -> bool with
+  | none => fun _ => true
+  | equal_to name => fun H =>
+                      let Q := is_valid_equal_to_target name d in
+                      let j := Ordinal (etrans (esym (has_find Q G)) H) in
+                      let t := tnth (in_tuple G) j in
+                      let Qt : Q t := eq_ind_r Q (nth_find t H) (tnth_nth t (in_tuple G) j) in
+                      ModelsEqual i (models j, ValidEqualToTargetP _ _ _ Qt)
+  | isomorphic_to name => fun H =>
+                           let Q := is_valid_isomorphic_to_target name d in
+                           let j := Ordinal (etrans (esym (has_find Q G)) H) in
+                           let t := tnth (in_tuple G) j in
+                           let Qt : Q t := eq_ind_r Q (nth_find t H) (tnth_nth t (in_tuple G) j) in
+                           ModelsIsomorphic i (models j, ValidIsomorphicToTargetP _ _ _ Qt)
+  end.
 
 (* At every position of the equivalence telescope, the declared equivalence *)
 (* holds of the corresponding model, relative to the models of the          *)
 (* remaining declarations.                                                  *)
-Fixpoint ImplementationsRespectEquivalences
-    {G : NetworkDeclarations}
-    : ValidNetworkEquivalences G ->
-    NetworkImplementations G -> bool.
-case: G => [_ _ | d G es I].
-exact: true.
-apply: andb.
-move/NetworkImplementationsP: I => [i I].
-apply/(ModelsEquivalent I i (e := equivalence d)).
-move: es => /andb_prop /fst.
-case H: (equivalence d) => [// | n' | n' ];
-rewrite /= => /orP [|//].
-by rewrite /is_valid_equal_to_target H.
-by rewrite /is_valid_isomorphic_to_target H.
-move: es => /= /andP [a b].
-apply (@ImplementationsRespectEquivalences G b (NetworkImplementationsP I).2).
-Defined.
+(* A network with an equivalence is never its own target, so the target of *)
+(* the head is always found in the tail.                                    *)
+Lemma valid_equivalence_tail {G : NetworkDeclarations} {d : NetworkDeclaration} :
+  is_valid_network_equivalence (d :: G) d (equivalence d) ->
+  is_valid_network_equivalence G d (equivalence d).
+Proof.
+case E: (equivalence d) => [//|name|name] /=.
+- by rewrite /is_valid_equal_to_target E.
+- by rewrite /is_valid_isomorphic_to_target E.
+Qed.
+
+Fixpoint ImplementationsRespectEquivalences {G : NetworkDeclarations} :
+  ValidNetworkEquivalences G -> NetworkImplementations G -> bool :=
+  match G return ValidNetworkEquivalences G -> NetworkImplementations G -> bool with
+  | [::] => fun _ _ => true
+  | d :: G' => fun es I =>
+      let: (i, I') := NetworkImplementationsP I in
+      let: conj e es' := andP es in
+      ModelsEquivalent I' i (e := equivalence d)
+        (valid_equivalence_tail e)
+      && ImplementationsRespectEquivalences es' I'
+  end.
 
 Record QueryModels (q : Query) : Type :=
   queryModels {

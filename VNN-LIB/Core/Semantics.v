@@ -51,17 +51,11 @@ Definition Environment (G : NetworkDeclarations) : Type :=
 Definition createEnvironment {G} (xs : NetworkImplementations G) (ys : InputAssignments G) : Environment G :=
   fun i => createNetworkVariableValues (xs i) (ys i).
 
-Fixpoint lookupNetwork {G} {P : NetworkDeclaration -> Type} {Q : @NetworkPredicate n}
-    (PG : forall i : 'I_(size G), P (tnth (in_tuple G) i)) (QG : has Q G) :
-    {d : NetworkDeclaration & P d * Q d}.
-Proof.
-case: G PG QG => //= d G PG.
-case E: (Q d) => /= QG.
-have Pd : P d by have := PG ord0; rewrite (tnth_nth d).
-by exists d.
-apply: (lookupNetwork G P Q _ QG) => i.
-by have := PG (lift ord0 i); rewrite !(tnth_nth d).
-Qed.
+Definition lookupNetwork {G} {P : NetworkDeclaration -> Type} {Q : @NetworkPredicate n}
+  (PG : forall i : 'I_(size G), P (tnth (in_tuple G) i))
+  (QG : {i : 'I_(size G) | Q (tnth (in_tuple G) i)}) :
+  {d : NetworkDeclaration & P d * Q d} :=
+  let: exist i Qi := QG in existT _ _ (PG i, Qi).
 
 Section Decls.
 Context (G : NetworkDeclarations) (D : Environment G).
@@ -69,64 +63,23 @@ Context (G : NetworkDeclarations) (D : Environment G).
 Definition constant (t : ElementType n) : eqType :=
   TensorSemantics (elementType n n') (tensorType _ t (existT (fun k => {posnum nat} ^ k)%type 0%nat [tuple])).
 
-Definition inputVar {t} (e : InputElementVariable G t) : constant t.
-Proof.
-case: e => shape inputNode indices.
-rewrite /constant /=.
-suff t' : 'nT[(elementType n n' t)]_(projT2 shape).
-by apply/const_t/(\val t' indices (cast_ord prod_nil ord0)).
-move: inputNode.
-rewrite /InputVariable => [[/= d /andP [dinG H]]].
-have H' : has (HasInputDeclarationMatching {| tensorTypes := t; tensorDims := shape |}) G.
-apply/hasP.
-by exists d.
-have [d' [[inputs _ _]] ] := lookupNetwork D H'.
-rewrite /HasInputDeclarationMatching => a.
-pose T0 := {| tensorTypes := t; tensorDims := shape |}.
-have ilt : (seq.index T0 (typeOfInputs d') < size (typeOfInputs d'))%N.
-  by rewrite index_mem.
-by have := inputs (Ordinal ilt); rewrite (tnth_nth T0) /= nth_index.
-Qed.
+Definition inputVar {t} (e : InputElementVariable G t) : constant t :=
+  let: elementVar shape (existT i (exist j Tj)) idx := e in
+  let v := eq_rect _ (TensorSemantics (elementType n n'))
+             (inputs _ (D i) j) (tensorType _ t shape) (eqP Tj) in
+  const_t (\val v idx (cast_ord prod_nil ord0)).
 
-Definition hiddenVar {t} (e : HiddenElementVariable G t) : constant t.
-Proof.
-case: e => shape hiddenNode indices.
-rewrite /constant /=.
-suff t' : 'nT[(elementType n n' t)]_(projT2 shape).
-by apply/const_t/(\val t' indices (cast_ord prod_nil ord0)).
-move: hiddenNode.
-rewrite /HiddenVariable => [[/= d /andP [dinG H]]].
-have H' : has (HasHiddenDeclarationMatching {| tensorTypes := t; tensorDims := shape |}) G.
-apply/hasP.
-by exists d.
-have [d' [[_ hidden _]] ] := lookupNetwork D H'.
-rewrite /HasHiddenDeclarationMatching => a.
-pose T0 := {| tensorTypes := t; tensorDims := shape |}.
-have ilt : (seq.index T0 (typeOfHiddenNodes d') < size (hiddenDeclarations d'))%N.
-  by rewrite -[size (hiddenDeclarations d')](size_map (@hiddenType n)) index_mem.
-pose h0 := tnth (in_tuple (hiddenDeclarations d')) (Ordinal ilt).
-have := hidden (Ordinal ilt).
-by rewrite (tnth_nth h0) -(nth_map h0 (hiddenType h0)) ?nth_index //.
-Qed.
+Definition hiddenVar {t} (e : HiddenElementVariable G t) : constant t :=
+  let: elementVar shape (existT i (exist j Tj)) idx := e in
+  let v := eq_rect _ (TensorSemantics (elementType n n'))
+             (hidden _ (D i) j) (tensorType _ t shape) (eqP Tj) in
+  const_t (\val v idx (cast_ord prod_nil ord0)).
 
-Definition outputVar {t} (e : OutputElementVariable G t) : constant t.
-Proof.
-case: e => shape outputNode indices.
-rewrite /constant /=.
-suff t' : 'nT[(elementType n n' t)]_(projT2 shape).
-by apply/const_t/(\val t' indices (cast_ord prod_nil ord0)).
-move: outputNode.
-rewrite /OutputVariable => [[/= d /andP [dinG H]]].
-have H' : has (HasOutputDeclarationMatching {| tensorTypes := t; tensorDims := shape |}) G.
-apply/hasP.
-by exists d.
-have [d' [[_ _ outputs]] ] := lookupNetwork D H'.
-rewrite /HasOutputDeclarationMatching => a.
-pose T0 := {| tensorTypes := t; tensorDims := shape |}.
-have ilt : (seq.index T0 (typeOfOutputs d') < size (typeOfOutputs d'))%N.
-  by rewrite index_mem.
-by have := outputs (Ordinal ilt); rewrite (tnth_nth T0) /= nth_index.
-Qed.
+Definition outputVar {t} (e : OutputElementVariable G t) : constant t :=
+  let: elementVar shape (existT i (exist j Tj)) idx := e in
+  let v := eq_rect _ (TensorSemantics (elementType n n'))
+             (outputs _ (D i) j) (tensorType _ t shape) (eqP Tj) in
+  const_t (\val v idx (cast_ord prod_nil ord0)).
 
 Fixpoint arithExpr {t : ElementType n} (e : ArithExpr G t) {struct e} : constant t :=
   let d := (tensorType _ t (existT (fun k => {posnum nat} ^ k)%type 0%nat [tuple])) in
@@ -149,7 +102,7 @@ Fixpoint arithExpr {t : ElementType n} (e : ArithExpr G t) {struct e} : constant
 Definition compExpr {t} (e : CompExpr G t) : bool :=
   let d := (tensorType _ t (existT (fun k => {posnum nat} ^ k)%type 0%nat [tuple])) in
   match e with
-  | greaterThan x y => @ge n n' d (arithExpr x) (arithExpr y)
+  | greaterThan x y => @gt n n' d (arithExpr x) (arithExpr y)
   | lessThan x y => @lt n n' d (arithExpr x) (arithExpr y)
   | greaterEqual x y => @ge n n' d (arithExpr x) (arithExpr y)
   | lessEqual x y => @le n n' d (arithExpr x) (arithExpr y)

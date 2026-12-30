@@ -12,6 +12,7 @@ HB.mixin Record isValidType T := {
     zero : T;
     add : T -> T -> T;
     mul : T -> T -> T;
+    neg : T -> T;
     is_neg : T -> bool;
     of_bytes : bytes -> error_option (list T);
     name : string;
@@ -59,6 +60,7 @@ HB.instance Definition _ := isValidType.Build int32
   (int32_of_Z 0%Z)
   (fun x y => int32_of_Z ((Z_of_int32 x) + (Z_of_int32 y))%Z)
   (fun x y => int32_of_Z ((Z_of_int32 x) * (Z_of_int32 y))%Z)
+  (fun x => int32_of_Z (- (Z_of_int32 x)))
   is_neg_int32
   int32_of_bytes
   "int32"
@@ -102,6 +104,7 @@ HB.instance Definition _ := isValidType.Build int64
   (int64_of_Z 0%Z)
   (fun x y => int64_of_Z ((Z_of_int64 x) + (Z_of_int64 y))%Z)
   (fun x y => int64_of_Z ((Z_of_int64 x) * (Z_of_int64 y))%Z)
+  (fun x => int64_of_Z (- (Z_of_int64 x)))
   is_neg_int64
   int64_of_bytes
   "int64"
@@ -151,6 +154,7 @@ HB.instance Definition _ := isValidType.Build float32
   (Binary.binary_normalize 24 128 eq_refl eq_refl BinarySingleNaN.mode_NE 0 0 false)
   (b32_plus BinarySingleNaN.mode_NE)
   (b32_mult BinarySingleNaN.mode_NE)
+  b32_opp
   is_neg_f32
   float32_of_bytes
   "float32"

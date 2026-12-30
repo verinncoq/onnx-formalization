@@ -21,11 +21,9 @@ Definition seq1_to_seq {T : Type} (s : seq1 T) : seq T := sval s.
 
 Coercion seq1_to_seq : seq1 >-> seq.
 
-Definition map1 {T1 T2 : Type} (f : T1 -> T2) (s : seq1 T1) : seq1 T2.
-case: s => x H.
-exists (map f x).
-by rewrite size_map.
-Qed.
+Definition map1 {T1 T2 : Type} (f : T1 -> T2) (s : seq1 T1) : seq1 T2 :=
+  let: exist x H := s in
+  exist _ (map f x) (eq_ind_r (fun k => (0 < k)%nat) H (size_map f x)).
 
 Section Syntax.
 
@@ -129,10 +127,8 @@ Record NetworkTheorySyntax := {
   }.
 
 Definition equal {n} {y1 y2} (m1 : Model n y1) (H : NetworkTypesMatch y1 y2)
-  (m2 : Model n y2) : bool.
-move: H m1 m2 => /eqP ->.
-exact: eq_op.
-Qed.
+  (m2 : Model n y2) : bool :=
+  eq_rect y1 (fun y => Model n y -> bool) (fun m => m1 == m) y2 (eqP H) m2.
 
 #[warnings="-redundant-canonical-projection"]
 End Syntax.

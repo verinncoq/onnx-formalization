@@ -1329,62 +1329,65 @@ Definition modelTensorProto (y : NetworkType (ElementType syntax_inst))
     (node_output_indexP out).2 in
   ecast X X (esym out_iE) out_i.
 
-Definition tle (d : TensorType (ElementType syntax_inst)) : TensorComp denote d.
-Proof.
-case: d => [types [k dims]] /= t1 t2.
-exact [forall ij, le (\val t1 ij.1 ij.2) (\val t2 ij.1 ij.2)].
-Defined.
+Definition tle (d : TensorType (ElementType syntax_inst))
+  : TensorComp denote d :=
+match d with
+| tensorType tensorTypes tensorDims =>
+    fun t1 t2 => [forall ij, le (\val t1 ij.1 ij.2) (\val t2 ij.1 ij.2)]
+end.
 
-Definition tlt (d : TensorType (ElementType syntax_inst)) : TensorComp denote d.
-Proof.
-case: d => [types [k dims]] /= t1 t2.
-exact [forall ij, lt (\val t1 ij.1 ij.2) (\val t2 ij.1 ij.2)].
-Defined.
+Definition tlt (d : TensorType (ElementType syntax_inst))
+  : TensorComp denote d :=
+match d with
+| tensorType tensorTypes tensorDims =>
+    fun t1 t2 => [forall ij, lt (\val t1 ij.1 ij.2) (\val t2 ij.1 ij.2)]
+end.
 
-Definition tge (d : TensorType (ElementType syntax_inst)) : TensorComp denote d.
-Proof.
-case: d => [types [k dims]] /= t1 t2.
-exact [forall ij, le (\val t2 ij.1 ij.2) (\val t1 ij.1 ij.2)].
-Defined.
+Definition tge (d : TensorType (ElementType syntax_inst))
+  : TensorComp denote d :=
+match d with
+| tensorType tensorTypes tensorDims =>
+    fun t1 t2 => [forall ij, le (\val t2 ij.1 ij.2) (\val t1 ij.1 ij.2)]
+end.
 
-Definition tgt (d : TensorType (ElementType syntax_inst)) : TensorComp denote d.
-Proof.
-case: d => [types [k dims]] /= t1 t2.
-exact [forall ij, lt (\val t2 ij.1 ij.2) (\val t1 ij.1 ij.2)].
-Defined.
+Definition tgt (d : TensorType (ElementType syntax_inst))
+  : TensorComp denote d :=
+match d with
+| tensorType tensorTypes tensorDims =>
+    fun t1 t2 => [forall ij, lt (\val t2 ij.1 ij.2) (\val t1 ij.1 ij.2)]
+end.
 
-Definition teq (d : TensorType (ElementType syntax_inst)) : TensorComp denote d.
-Proof. case: d => [[/= [] //= Px]] [k dims] /= t1 t2; exact: (t1 == t2). Qed.
+Definition teq (d : TensorType (ElementType syntax_inst))
+  : TensorComp denote d :=
+match d with
+| tensorType tensorTypes tensorDims =>
+    fun t1 t2 => t1 == t2
+end.
 
 Definition tneq (d : TensorType (ElementType syntax_inst)) : TensorComp denote d :=
   fun t1 t2 =>
   negb (teq d t1 t2).
 
-(* TODO: add neg to validOpType or validType *)
-Definition tneg (d : TensorType (ElementType syntax_inst)) : TensorOp1 denote d.
-Proof.
-case: d => [[[]]] //= type_in [k dims] t.
-exact: (@Tensor _ _ dims _ float32 (map_mx (b32_mult BinarySingleNaN.mode_NE
-  (Binary.binary_normalize 24 128 erefl erefl BinarySingleNaN.mode_NE (-1)%Z 0 false)) (\val t))).
-exact: (@Tensor _ _ dims _ int32 (map_mx (fun h1 => int32_of_Z (- (Z_of_int32 h1))) (\val t))).
-exact: (@Tensor _ _ dims _ int64 (map_mx (fun h1 => int64_of_Z (- (Z_of_int64 h1))) (\val t))).
-Defined.
+Definition tneg (d : TensorType (ElementType syntax_inst))
+  : TensorOp1 denote d :=
+match d with
+| tensorType tensorTypes tensorDims =>
+    fun t => Tensor (map_mx neg (\val t))
+end.
 
-(* TODO: add add to validOpType or validtype *)
-Definition tadd (d : TensorType (ElementType syntax_inst)) : TensorOp2 denote d.
-Proof.
-case: d => [[[]]] //= type_in [k dims] t u.
-exact: (@Tensor _ _ dims _ float32 (map2_mx (b32_plus BinarySingleNaN.mode_NE) (\val t) (\val u))).
-exact: (@Tensor _ _ dims _ int32 (map2_mx (fun h1 h2 => int32_of_Z
-                                                       ((Z_of_int32 h2) + (Z_of_int32 h1))) (\val t) (\val u))).
-exact: (@Tensor _ _ dims _ int64 (map2_mx (fun h1 h2 => int64_of_Z ((Z_of_int64 h1) + (Z_of_int64 h2))) (\val t) (\val u))).
-Defined.
+Definition tadd (d : TensorType (ElementType syntax_inst))
+  : TensorOp2 denote d :=
+match d with
+| tensorType tensorTypes tensorDims =>
+    fun t1 t2 => Tensor (map2_mx add (\val t1) (\val t2))
+end.
 
-Definition tmul (d : TensorType (ElementType syntax_inst)) : TensorOp2 denote d.
-Proof.
-case: d => [types [k dims]] /= t1 t2.
-exact: (@Tensor _ _ dims _ _ (map2_mx mul (\val t1) (\val t2))).
-Defined.
+Definition tmul (d : TensorType (ElementType syntax_inst))
+  : TensorOp2 denote d :=
+match d with
+| tensorType tensorTypes tensorDims => fun t1 t2 =>
+    Tensor (map2_mx mul (\val t1) (\val t2))
+end.
 
 Definition semantics_inst : NetworkTheorySemantics syntax_inst :=
   {|
@@ -1397,7 +1400,7 @@ Definition semantics_inst : NetworkTheorySemantics syntax_inst :=
       gt := tgt;
       eq := teq;
       neq := tneq;
-      neg := tneg;
+      Semantics.neg := tneg;
       Semantics.add := tadd;
       Semantics.mul := tmul;
   |}.

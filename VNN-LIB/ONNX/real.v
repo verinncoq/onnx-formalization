@@ -82,31 +82,35 @@ HB.instance Definition _ y (network : RealModel y)
   (name : RealNodeOutputName) (nodeType : TensorType RealElementType)
 := hasDecEq.Build (RealNodeOutput y network name nodeType) (RealNodeOutputEqP y network name nodeType).
 
+Lemma outputs_size {t1 t2 : eqType} {y1 : NetworkType t1} {y2 : NetworkType t2} :
+  NetworkShapesMatch y1 y2 -> size (outputs _ y2) = size (outputs _ y1).
+Proof.
+case: y1 y2 => [i1 o1] [i2 o2] /= /andP [_].
+by rewrite all2E => /andP [/eqP E _]; exact: (esym E).
+Qed.
+
+Lemma outputs_shape {t1 t2 : eqType} {y1 : NetworkType t1} {y2 : NetworkType t2}
+  (H : NetworkShapesMatch y1 y2) (i : 'I_(size (outputs _ y2))) :
+  TensorShapesMatch (tnth (in_tuple (outputs _ y1)) (cast_ord (outputs_size H) i))
+                    (tnth (in_tuple (outputs _ y2)) i).
+Proof.
+move: (outputs_size H) i.
+case: y1 y2 H => [i1 o1] [i2 o2] /= /andP [_].
+rewrite all2E => /andP [_ /all_nthP o12] E i.
+set x1 := tnth _ (cast_ord E i); set x2 := tnth _ i.
+have := o12 (x1, x2) i.
+rewrite nth_zip_cond size_zip -E minnn ltn_ord /= => /(_ isT).
+by rewrite -[nth x1 _ i](tnth_nth x1 (in_tuple _) (cast_ord E i))
+           -[nth x2 _ i](tnth_nth x2 (in_tuple _) i).
+Qed.
+
 Definition realModelOutputs y (m : RealModel y) :
     {dffun forall i : 'I_(size (outputs _ y)),
-         {u : NodeOutputName n & RealNodeOutput y m u (tnth (in_tuple (outputs _ y)) i)}}.
-Proof.
-case: y m => inps outs [[runtimeInts runtimeOuts] runtimeNetwork sameShape] /=.
-refine (finfun (fun i => _)).
-  have /= := (modelOutputs n runtimeNetwork).
-  have /andP:= sameShape => [[_]].
-rewrite  all2E => /andP [/eqP H allH].
-pose i' := cast_ord (esym H) i.
-move=> /(_ i') [x].
-move=> H'.
-exists x.
-apply/realNodeOutput.
-exact: H'.
-rewrite /RealNodeOutput.
-rewrite /i'.
-case: i i' {H'} => j lt_j /= i'.
-have x0 := tnth (in_tuple outs) (Ordinal lt_j).
-have y0 := tnth (in_tuple runtimeOuts) i'.
-rewrite (tnth_nth x0) (tnth_nth y0) /=.
-move/(all_nthP (y0, x0)): allH => /(_ j).
-rewrite size_zip /minn ifF ?H ?ltnn // => /(_ lt_j) /=.
-by rewrite nth_zip.
-Defined.
+         {u : NodeOutputName n & RealNodeOutput y m u (tnth (in_tuple (outputs _ y)) i)}} :=
+  finfun (fun i =>
+    let: existT u o := modelOutputs n (runtimeNetwork y m)
+                         (cast_ord (outputs_size (sameShape y m)) i) in
+    existT _ u (realNodeOutput y m u _ o (outputs_shape (sameShape y m) i))).
 
 Lemma all2Trans {A B C : Type}
   {rAB : A -> B -> bool} {rBC : B -> C -> bool} {rCA : C -> A -> bool}
@@ -203,23 +207,18 @@ Definition RealNetworkSemantics : Type :=
                                         TensorShapesMatch d1 d2 ->
                                         TensorSemantics realElementTypeInterp d2.
 
-Definition realTheoryTensor {t} (x : RealTheoryTensor t)
-  : TensorSemantics realElementTypeInterp t.
-Proof.
-  rewrite /TensorSemantics.
-  case: t x.
-  move=> ? ? x; exact: x.
-Qed.
+Definition realTheoryTensor {t} :
+  RealTheoryTensor t -> TensorSemantics realElementTypeInterp t :=
+  match t with
+  | tensorType _ _ => fun x => x
+  end.
 
 Definition realModelInterp (realNetwork : RealNetworkSemantics) {y}
   (m : RealModel y) (inp : InputSemantics realElementTypeInterp y)
-  {d} {u} (out : (RealNodeOutput y m u d))
-  : TensorSemantics realElementTypeInterp d.
-  Proof.
-case: m out => runtimeNetworkType runtimeNetwork sameShape /=.
-case=> runtimeNodeType runtimeNode sameNodeShape.
-apply (realNetwork _ _ _ _ _ runtimeNetwork sameShape inp runtimeNode sameNodeShape).
-Qed.
+  {d} {u} (out : RealNodeOutput y m u d)
+  : TensorSemantics realElementTypeInterp d :=
+  realNetwork _ _ _ _ _ (runtimeNetwork y m) (sameShape y m) inp
+    (runtimeNode y m u d out) (sameShapeOutput y m u d out).
 
 Section TensorPOrder.
 
@@ -294,25 +293,22 @@ Definition tensor_neq (d : TensorType (ElementType realSyntax))
   : TensorComp realElementTypeInterp d := fun x1 x2 => ~~ tensor_eq d x1 x2.
 
 Definition tensor_neg (d : TensorType (ElementType realSyntax))
-  : TensorOp1 realElementTypeInterp d.
-Proof.
-  case: d => types [k dims].
-  exact: Algebra.opp.
-Qed.
+  : TensorOp1 realElementTypeInterp d :=
+  match d with
+  | tensorType _ (existT _ _) => Algebra.opp
+  end.
 
 Definition tensor_add (d : TensorType (ElementType realSyntax))
-  : TensorOp2 realElementTypeInterp d.
-Proof.
-  case: d => types [k dims].
-  exact: Algebra.add.
-Qed.
+  : TensorOp2 realElementTypeInterp d :=
+  match d with
+  | tensorType _ (existT _ _) => Algebra.add
+  end.
 
 Definition tensor_mul (d : TensorType (ElementType realSyntax))
-  : TensorOp2 realElementTypeInterp d.
-Proof.
-  case: d => types [k dims].
-  exact: GRing.mul.
-Qed.
+  : TensorOp2 realElementTypeInterp d :=
+  match d with
+  | tensorType _ (existT _ _) => GRing.mul
+  end.
 
 Definition realSemantics (realNetworkSemantics : RealNetworkSemantics)
   : NetworkTheorySemantics realSyntax

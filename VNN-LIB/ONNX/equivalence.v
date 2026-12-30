@@ -48,11 +48,10 @@ Qed.
 
 Definition interp_tensor {R : Type} (x : tensor R)
   (pos : all (fun x : int64 => (0 < int64_to_dim x)%nat) (tdims x))
-  (sz : size (tdata x) == dims_prod (tdims x)) : T R.
-Proof.
-exists (size (tdims x)), (interp_dims (tdims x)).
-exact: tensor_of_seq (tdata x) (interp_dims_prod _ _ pos sz).
-Defined.
+  (sz : size (tdata x) == dims_prod (tdims x)) : T R :=
+  existT _ (size (tdims x))
+    (existT _ (interp_dims (tdims x))
+      (tensor_of_seq _ (tdata x) (interp_dims_prod _ _ pos sz))).
 
 Definition interp {R} (t : sized_t R) : T R :=
   interp_tensor (val t) (andP (valP t)).1 (andP (valP t)).2.
